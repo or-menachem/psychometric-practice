@@ -532,6 +532,7 @@ async function finishInstant() {
     <div class="btnrow"><button class="primary" id="again">עוד סבב</button><a class="btn ghost" href="#/">לדף הבית</a></div>`;
   $app.querySelector("#again").onclick = () => (s.mode === "review" ? go("/review") : startDrill());
   session = null;
+  refreshDueDot();
 }
 
 async function finishTimed() {
