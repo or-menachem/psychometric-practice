@@ -138,7 +138,65 @@ def render_trim(page, rect, path, keep_right=False):
     x1 = im.width if keep_right else min(im.width, bbox[2] + pad)
     im = im.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), x1, min(im.height, bbox[3] + pad)))
     im.save(path, "WEBP", quality=82, method=6)
+    render_trim.last_offset = (max(0, bbox[0] - pad), max(0, bbox[1] - pad))
     return im.size
+
+def flow_words(page, rect, offset):
+    """Reflow data for a text-only stem: paragraphs of word boxes (image px). None if the region has non-text ink."""
+    words = [w for w in page.get_text("words", clip=rect) if w[4].strip()]
+    if len(words) < 3:
+        return None
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(ZOOM, ZOOM), clip=rect, alpha=False, colorspace=pymupdf.csGRAY)
+    W, H, sm = pix.width, pix.height, pix.samples
+    mask = bytearray(W * H)
+    for w in words:
+        x0 = max(0, int((w[0] - rect.x0 - 1.5) * ZOOM)); x1 = min(W, int((w[2] - rect.x0 + 1.5) * ZOOM) + 1)
+        y0 = max(0, int((w[1] - rect.y0 - 1.5) * ZOOM)); y1 = min(H, int((w[3] - rect.y0 + 1.5) * ZOOM) + 1)
+        for y in range(y0, y1):
+            mask[y * W + x0:y * W + x1] = b"\x01" * (x1 - x0)
+    dark = out = 0
+    for i in range(W * H):
+        if sm[i] < 128:
+            dark += 1
+            if not mask[i]:
+                out += 1
+    if dark == 0 or out > max(25, dark * 0.004):
+        return None
+    # lines by y centre
+    words.sort(key=lambda w: ((w[1] + w[3]) / 2, -w[2]))
+    lines = []
+    for w in words:
+        yc = (w[1] + w[3]) / 2
+        if lines and abs(lines[-1]["yc"] - yc) < 3:
+            lines[-1]["w"].append(w)
+        else:
+            lines.append({"yc": yc, "w": [w]})
+    pitches = sorted(lines[i + 1]["yc"] - lines[i]["yc"] for i in range(len(lines) - 1))
+    pitch = pitches[len(pitches) // 2] if pitches else 15
+    ox, oy = offset
+    paras, cur, prev = [], [], None
+    for ln in lines:
+        if prev is not None and ln["yc"] - prev > pitch * 1.5 and cur:
+            paras.append(cur); cur = []
+        ly0 = min(w[1] for w in ln["w"]); ly1 = max(w[3] for w in ln["w"])
+        merged = []
+        for w in sorted(ln["w"], key=lambda w: -w[2]):
+            # glue tokens that touch (punctuation, split words) so a line break never separates them
+            if merged and merged[-1][0] - w[2] < 1.5:
+                m = merged[-1]
+                merged[-1] = (min(m[0], w[0]), min(m[1], w[1]), max(m[2], w[2]), max(m[3], w[3]))
+            else:
+                merged.append(tuple(w[:4]))
+        for w in merged:
+            x = round((w[0] - rect.x0 - 0.3) * ZOOM - ox); y = round((ly0 - rect.y0 - 1) * ZOOM - oy)
+            ww = round((w[2] - w[0] + 0.6) * ZOOM); hh = round((ly1 - ly0 + 2) * ZOOM)
+            if x < 0: ww += x; x = 0
+            if y < 0: hh += y; y = 0
+            cur.append([x, y, ww, hh])
+        prev = ln["yc"]
+    if cur:
+        paras.append(cur)
+    return paras
 
 def ink_left(page, rect):
     """leftmost x (pdf units) with dark pixels inside rect, or None"""
@@ -381,7 +439,9 @@ def main(pdf, outdir):
                 fn = f"{exam_id}_{ch}_q{n:02d}_s{len(parts) - 1}.webp"
                 if stem_rect.height > 4:
                     sz = render_trim(doc[part_pages[-1]], stem_rect, os.path.join(outdir, fn), keep_right=True)
-                    if sz: stem.append([fn, *sz])
+                    if sz:
+                        fl = flow_words(doc[part_pages[-1]], stem_rect, render_trim.last_offset) if len(parts) == 1 and ch.startswith("verbal") else None
+                        stem.append([fn, *sz] + ([fl] if fl else []))
                 if stem:
                     split = {"stem": stem, "opts": opts}
             else:

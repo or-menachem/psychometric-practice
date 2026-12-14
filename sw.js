@@ -1,4 +1,4 @@
-const SHELL = "shell-v7";
+const SHELL = "shell-v8";
 const IMG = "img-v1";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["./", "index.html", "style.css", "app.js", "data/manifest.json"]))); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));

@@ -309,3 +309,9 @@ body.focus .tabbar { display: none; }
 .optcards button.bad { background: var(--bad-bg); outline-color: var(--bad); box-shadow: 0 5px 0 var(--bad-edge); animation: shake .35s; }
 .optcards button.bad .k { background: var(--bad); color: var(--ink); outline: 0; }
 .optcards button:disabled:not(.good):not(.bad) { opacity: .5; }
+
+/* reflowed stem: each word is a window onto the booklet image */
+.flow { margin: 2px 0 12px; }
+.flow .para { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 5px; row-gap: 3px; margin-bottom: 12px; }
+.flow .para:last-child { margin-bottom: 0; }
+.flow i { display: block; background-image: var(--img); background-size: var(--bs); background-repeat: no-repeat; filter: invert(1) hue-rotate(180deg) sepia(.15) brightness(.97) contrast(1.05); mix-blend-mode: screen; }

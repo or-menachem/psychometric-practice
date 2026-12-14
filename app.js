@@ -429,7 +429,7 @@ function drawQuestion() {
     <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}</div>
     ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle}<span>${prevSameGroup ? "פתיחה" : "סגירה"}</span></summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
     ${q.o
-      ? q.s.map(([f, w]) => `<div class="stem"><img src="${img(f)}" alt="שאלה ${q.n}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("")
+      ? stemHTML(q)
       : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="שאלה ${q.n}" data-zoom></div>`).join("") + `<p class="hint">הקשה על השאלה מגדילה אותה</p>`}
     <div class="${q.o ? "optcards" : "answers"}">${[1, 2, 3, 4].map((n) => {
       let cls = "";
@@ -496,11 +496,21 @@ function drawQuestion() {
   const fb = $app.querySelector("#formulas");
   if (fb) fb.onclick = () => openZoom([M.exams.find((e) => e.id === q.e).formulas]);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
+  $app.querySelectorAll(".flow").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
   if (s.end) startTimer();
 }
 
 // booklet crops are rendered at 2.5x; 0.6 gives roughly 16px text on a phone
 const SCALE = 0.6;
+// text-only stems come with word boxes, so the booklet's own words can rewrap to the phone width
+const FLOW = 0.62;
+const px = (v) => `${(v * FLOW).toFixed(1)}px`;
+function stemHTML(q) {
+  return q.s.map(([f, w, h, paras]) => paras
+    ? `<div class="flow" data-src="${f}" style="--img:url(${img(f)});--bs:${px(w)} ${px(h)}">${paras.map((p) =>
+        `<div class="para">${p.map(([x, y, ww, hh]) => `<i style="width:${px(ww)};height:${px(hh)};background-position:-${px(x)} -${px(y)}"></i>`).join("")}</div>`).join("")}</div>`
+    : `<div class="stem"><img src="${img(f)}" alt="שאלה ${q.n}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("");
+}
 const PRAISE = ["מעולה!", "יפה!", "בדיוק!", "נכון!", "אלוף!", "חזק!"];
 
 function startTimer() {
@@ -612,7 +622,7 @@ function reviewOne(i) {
     <div class="qtop"><div class="pos">${q.n}<small> · ${CH_NAME[q.c].split(" – ")[1] ?? ""}</small></div><button class="quit" id="back">לתוצאות</button></div>
     <div class="src"><span>${esc(CH_NAME[q.c])}</span></div>
     ${group ? `<details class="stim"><summary>הצגת ${group.kind === "reading" ? "קטע הקריאה" : "הנתונים"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}</details>` : ""}
-    ${q.o ? q.s.map(([f, w]) => `<div class="stem"><img src="${img(f)}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("") : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
+    ${q.o ? stemHTML(q) : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
     ${q.o
       ? `<div class="optcards">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}"><span class="k">${n}</span><img src="${img(q.o[n - 1][0])}" style="width:${Math.round(q.o[n - 1][1] * SCALE)}px"></button>`).join("")}</div>`
       : `<div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}</button>`).join("")}</div>`}
@@ -622,6 +632,7 @@ function reviewOne(i) {
   $app.querySelector("#p").onclick = () => reviewOne(i - 1);
   $app.querySelector("#n").onclick = () => reviewOne(i + 1);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
+  $app.querySelectorAll(".flow").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
   window.scrollTo(0, 0);
 }
 
