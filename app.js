@@ -94,6 +94,8 @@ function estimate(examId, rawV, rawQ) {
 // ---------- views ----------
 const routes = {};
 function go(h) { location.hash = h; }
+// true when the user already moved to another screen while this one was loading
+const stale = (path) => (location.hash.slice(1) || "/").split("?")[0] !== path;
 window.addEventListener("hashchange", render);
 
 async function render() {
@@ -115,6 +117,7 @@ async function render() {
 
 routes["/pick"] = async () => {
   const { data: people } = await sb.from("profiles").select("id,name").order("created_at");
+  if (stale("/pick")) return;
   $app.innerHTML = `
     <h1>מי <em>מתרגל?</em></h1>
     <p class="sub">בוחרים שם, וההתקדמות נשמרת אונליין. אין סיסמה.</p>
@@ -149,6 +152,7 @@ function alertBox(msg) {
 routes["/"] = async () => {
   $app.innerHTML = `<p class="loading">טוען…</p>`;
   const [due, st] = await Promise.all([dueCount(), myStats(profile.id)]);
+  if (stale("/")) return;
   const d = document.getElementById("duedot"); d.hidden = !due; d.textContent = due;
   const now = new Date();
   const sunday = new Date(now); sunday.setDate(now.getDate() - now.getDay());
@@ -233,6 +237,7 @@ async function myStats(pid) {
 routes["/me"] = async () => {
   $app.innerHTML = `<p class="loading">טוען…</p>`;
   const st = await myStats(profile.id);
+  if (stale("/me")) return;
   const order = ["analogies", "sentence_completion", "understanding", "reading", "problems", "graph", "table"];
   const rows = order.filter((t) => st.byType[t] || t !== "sentence_completion").map((t) => {
     const v = st.byType[t] || { c: 0, t: 0 };
@@ -336,6 +341,7 @@ routes["/review"] = async () => {
   const { data } = await sb.from("review").select("qid,due,streak").eq("profile_id", profile.id).order("due");
   const due = (data || []).filter((r) => r.due <= today() && QBY[r.qid]);
   const later = (data || []).filter((r) => r.due > today());
+  if (stale("/review")) return;
   const d = document.getElementById("duedot"); d.hidden = !due.length; d.textContent = due.length;
   $app.innerHTML = `
     <h1>חזרה על <em>טעויות</em></h1>
@@ -371,6 +377,7 @@ routes["/chapter"] = async () => {
 routes["/exam"] = async () => {
   const { data: done } = await sb.from("results").select("exam").eq("profile_id", profile.id).eq("kind", "full");
   const doneSet = new Set((done || []).map((r) => r.exam));
+  if (stale("/exam")) return;
   $app.innerHTML = `
     <h1>מבחן <em>מלא</em></h1>
     <p class="sub">4 פרקים ברצף, ${CH_MINUTES} דקות לכל פרק. בסוף מקבלים אומדן ציון לפי טבלאות המרכז הארצי מאותה חוברת. מטלת הכתיבה בנפרד.</p>
@@ -632,6 +639,7 @@ function finishTimedView() {
 routes["/writing"] = async () => {
   const { data: mine } = await sb.from("essays").select("exam").eq("profile_id", profile.id);
   const done = new Set((mine || []).map((r) => r.exam));
+  if (stale("/writing")) return;
   $app.innerHTML = `
     <h1>מטלת <em>כתיבה</em></h1>
     <p class="sub">${WRITING_MINUTES} דקות, לפחות 25 שורות. בסוף מופיעים החיבורים לדוגמה שהמרכז הארצי פרסם לאותה מטלה.</p>
@@ -694,6 +702,7 @@ routes["/compare"] = async () => {
     const { count } = await sb.from("review").select("qid", { count: "exact", head: true }).eq("profile_id", p.id);
     return count ?? 0;
   }));
+  if (stale("/compare")) return;
   // me first
   const order = people.map((p, i) => i).sort((x, y) => (people[y].id === profile.id) - (people[x].id === profile.id));
   const P = order.map((i) => ({ ...people[i], st: stats[i], due: due[i], me: people[i].id === profile.id }));
