@@ -125,6 +125,70 @@ def parse_key(doc):
             break
     return keys
 
+MARK_RE = re.compile(r"^\)([1-4])\($|^\(([1-4])\)$")
+
+def render_trim(page, rect, path, keep_right=False):
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(ZOOM, ZOOM), clip=rect, alpha=False)
+    im = Image.open(io.BytesIO(pix.tobytes("png"))).convert("L")
+    inv = ImageOps.invert(im)
+    bbox = inv.point(lambda v: 255 if v > 30 else 0).getbbox()
+    if not bbox:
+        return None
+    pad = 10
+    x1 = im.width if keep_right else min(im.width, bbox[2] + pad)
+    im = im.crop((max(0, bbox[0] - pad), max(0, bbox[1] - pad), x1, min(im.height, bbox[3] + pad)))
+    im.save(path, "WEBP", quality=82, method=6)
+    return im.size
+
+def ink_left(page, rect):
+    """leftmost x (pdf units) with dark pixels inside rect, or None"""
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(1, 1), clip=rect, alpha=False, colorspace=pymupdf.csGRAY)
+    w, h = pix.width, pix.height
+    sm = pix.samples
+    for x in range(w):
+        dark = 0
+        for y in range(h):
+            if sm[y * w + x] < 140:
+                dark += 1
+                if dark > 1:
+                    return rect.x0 + x
+    return None
+
+def split_options(page, rect, exam_id, ch, n, outdir):
+    words = page.get_text("words", clip=rect)
+    marks = {}
+    for w in words:
+        mm = MARK_RE.match(w[4])
+        if mm and w[0] > 470:
+            k = int(mm.group(1) or mm.group(2))
+            if k in marks:
+                return None, "dup marker"
+            marks[k] = w
+    if sorted(marks) != [1, 2, 3, 4]:
+        return None, "markers %s" % sorted(marks)
+    tops = [marks[k][1] for k in (1, 2, 3, 4)]
+    if any(tops[i + 1] - tops[i] < 6 for i in range(3)):
+        return None, "markers not stacked"
+    mx = min(marks[k][0] for k in marks)
+    out = []
+    bounds = tops + [rect.y1]
+    for k in range(4):
+        r = pymupdf.Rect(X0, bounds[k] - 3, mx - 2, bounds[k + 1] - 3)
+        tw = [w for w in page.get_text("words", clip=r) if not MARK_RE.match(w[4]) and w[1] >= r.y0 - 1]
+        if not tw:
+            return None, "option %d has no text" % (k + 1)
+        text_left = min(w[0] for w in tw)
+        il = ink_left(page, r)
+        if il is not None and il < text_left - 12:
+            return None, "ink left of option %d text (figure?)" % (k + 1)
+        fn = f"{exam_id}_{ch}_q{n:02d}_o{k + 1}.webp"
+        size = render_trim(page, r, os.path.join(outdir, fn))
+        if not size:
+            return None, "empty option"
+        out.append([fn, size[0], size[1]])
+    stem_rect = pymupdf.Rect(rect.x0, rect.y0, rect.x1, tops[0] - 3)
+    return (out, stem_rect), None
+
 def main(pdf, outdir):
     os.makedirs(outdir, exist_ok=True)
     doc = pymupdf.open(pdf)
@@ -305,10 +369,27 @@ def main(pdf, outdir):
                 fn = f"{exam_id}_{ch}_q{n:02d}" + (f"_{k}" if len(parts) > 1 else "") + ".webp"
                 render(doc[pp], r, os.path.join(outdir, fn))
                 files.append(fn)
+            split = None
+            res, why = split_options(doc[part_pages[-1]], parts[-1], exam_id, ch, n, outdir)
+            if res:
+                opts, stem_rect = res
+                stem = []
+                for k, (pp, r) in enumerate(zip(part_pages[:-1], parts[:-1])):
+                    fn = f"{exam_id}_{ch}_q{n:02d}_s{k}.webp"
+                    sz = render_trim(doc[pp], r, os.path.join(outdir, fn), keep_right=True)
+                    if sz: stem.append([fn, *sz])
+                fn = f"{exam_id}_{ch}_q{n:02d}_s{len(parts) - 1}.webp"
+                if stem_rect.height > 4:
+                    sz = render_trim(doc[part_pages[-1]], stem_rect, os.path.join(outdir, fn), keep_right=True)
+                    if sz: stem.append([fn, *sz])
+                if stem:
+                    split = {"stem": stem, "opts": opts}
+            else:
+                warnings.append(f"{ch} q{n}: no option split ({why})")
             text = " ".join(doc[pp].get_text(clip=r) for pp, r in zip(part_pages, parts))
             questions.append({"exam": exam_id, "chapter": ch, "n": n, "type": qtype.get(n),
                               "images": files, "answer": keys.get(ch, {}).get(n), "page": pno + 1,
-                              "text": re.sub(r"\s+", " ", text).strip()})
+                              "text": re.sub(r"\s+", " ", text).strip(), "split": split})
 
         # groups with stimulus: sections reading/graph/table (header -> "השאלות"), instr (header -> first q)
         for i, m in enumerate(marks):

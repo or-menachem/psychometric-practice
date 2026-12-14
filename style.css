@@ -289,3 +289,23 @@ body.focus .tabbar { display: none; }
 @keyframes burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d) - 40px)) scale(.6); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .medal, .ringnum, .count { direction: ltr; unicode-bidi: isolate; }
+
+/* split questions: trimmed stem + long answer cards */
+.stem { margin: 4px 0 10px; display: flex; justify-content: flex-start; }
+.stem img { display: block; max-width: 100%; height: auto; filter: invert(1) hue-rotate(180deg) sepia(.15) brightness(.97) contrast(1.05); mix-blend-mode: screen; }
+.optcards { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 8px; }
+.optcards button {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px;
+  background: var(--surface); border-radius: 16px; outline: 2px solid var(--edge); outline-offset: -2px; box-shadow: 0 5px 0 var(--edge-deep);
+  transition: transform .06s, box-shadow .06s; margin-bottom: 3px; text-align: start;
+}
+.optcards button:active:not(:disabled) { transform: translateY(5px); box-shadow: none; }
+.optcards .k { flex: 0 0 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font: 800 16px var(--font); color: var(--muted); outline: 2px solid var(--edge); outline-offset: -2px; }
+.optcards img { display: block; max-width: calc(100% - 44px); height: auto; filter: invert(1) hue-rotate(180deg) sepia(.15) brightness(.97) contrast(1.05); mix-blend-mode: screen; }
+.optcards button.sel { background: #2a2416; outline-color: var(--brass); box-shadow: 0 5px 0 var(--brass-edge); }
+.optcards button.sel .k { background: var(--brass); color: var(--ink); outline: 0; }
+.optcards button.good { background: var(--good-bg); outline-color: var(--good); box-shadow: 0 5px 0 var(--good-edge); animation: pop .3s; }
+.optcards button.good .k { background: var(--good); color: var(--ink); outline: 0; }
+.optcards button.bad { background: var(--bad-bg); outline-color: var(--bad); box-shadow: 0 5px 0 var(--bad-edge); animation: shake .35s; }
+.optcards button.bad .k { background: var(--bad); color: var(--ink); outline: 0; }
+.optcards button:disabled:not(.good):not(.bad) { opacity: .5; }

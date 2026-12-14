@@ -428,12 +428,17 @@ function drawQuestion() {
     </div>
     <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}</div>
     ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle}<span>${prevSameGroup ? "פתיחה" : "סגירה"}</span></summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
-    ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="שאלה ${q.n}" data-zoom></div>`).join("")}
-    <p class="hint">הקשה על השאלה מגדילה אותה</p>
-    <div class="answers">${[1, 2, 3, 4].map((n) => {
+    ${q.o
+      ? q.s.map(([f, w]) => `<div class="stem"><img src="${img(f)}" alt="שאלה ${q.n}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("")
+      : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="שאלה ${q.n}" data-zoom></div>`).join("") + `<p class="hint">הקשה על השאלה מגדילה אותה</p>`}
+    <div class="${q.o ? "optcards" : "answers"}">${[1, 2, 3, 4].map((n) => {
       let cls = "";
       if (checked) { if (n === q.a) cls = "good"; else if (n === ans) cls = "bad"; }
       else if (n === pick) cls = "sel";
+      if (q.o) {
+        const [f, w] = q.o[n - 1];
+        return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}><span class="k">${n}</span><img src="${img(f)}" alt="תשובה ${n}" style="width:${Math.round(w * SCALE)}px"></button>`;
+      }
       return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}>${n}</button>`;
     }).join("")}</div>
     ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>
@@ -456,7 +461,7 @@ function drawQuestion() {
     if (!s.instant && answered && !confirm("לצאת? התשובות בפרק הזה לא יישמרו.")) return;
     session = null; go("/");
   };
-  $app.querySelectorAll(".answers button").forEach((btn) => btn.onclick = () => {
+  $app.querySelectorAll(".answers button, .optcards button").forEach((btn) => btn.onclick = () => {
     const n = Number(btn.dataset.n);
     if (s.instant) { if (checked) return; s.pending = n; }
     else s.answers[q.id] = n;
@@ -494,6 +499,8 @@ function drawQuestion() {
   if (s.end) startTimer();
 }
 
+// booklet crops are rendered at 2.5x; 0.6 gives roughly 16px text on a phone
+const SCALE = 0.6;
 const PRAISE = ["מעולה!", "יפה!", "בדיוק!", "נכון!", "אלוף!", "חזק!"];
 
 function startTimer() {
@@ -605,8 +612,10 @@ function reviewOne(i) {
     <div class="qtop"><div class="pos">${q.n}<small> · ${CH_NAME[q.c].split(" – ")[1] ?? ""}</small></div><button class="quit" id="back">לתוצאות</button></div>
     <div class="src"><span>${esc(CH_NAME[q.c])}</span></div>
     ${group ? `<details class="stim"><summary>הצגת ${group.kind === "reading" ? "קטע הקריאה" : "הנתונים"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}</details>` : ""}
-    ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
-    <div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}${n === q.a ? "<small>נכון</small>" : n === ans ? "<small>בחרת</small>" : ""}</button>`).join("")}</div>
+    ${q.o ? q.s.map(([f, w]) => `<div class="stem"><img src="${img(f)}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("") : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
+    ${q.o
+      ? `<div class="optcards">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}"><span class="k">${n}</span><img src="${img(q.o[n - 1][0])}" style="width:${Math.round(q.o[n - 1][1] * SCALE)}px"></button>`).join("")}</div>`
+      : `<div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}</button>`).join("")}</div>`}
     <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `<b>לא ענית.</b> התשובה הרשמית היא <b>${q.a}</b>.` : ans === q.a ? "<b>נכון.</b>" : `<b>ענית ${ans}.</b> התשובה הרשמית היא <b>${q.a}</b>.`}</div>
     <div class="tools"><button class="btn3 dim" id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="btn3 primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
   $app.querySelector("#back").onclick = () => finishTimedView();
