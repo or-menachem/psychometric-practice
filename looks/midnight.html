@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חצות ופליז · שלוש גרסאות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700;900&family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600;700&family=Bellefair&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0d0e10; --ink2:#15161a; --brass:#c9a45c; --brass2:#8e7442; --cream:#ece4d2; --mute:#8a8577; --rust:#c2593b; --line:#2a2a2c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#060607; color:var(--cream); font:16px/1.55 "IBM Plex Sans Hebrew", system-ui, sans-serif; }
+  .intro { max-width: 760px; margin: 0 auto; padding: 32px 20px 4px; }
+  .intro h1 { font: 500 30px/1.15 "Frank Ruhl Libre", serif; margin: 0 0 8px; color: var(--cream); }
+  .intro p { margin: 0; color: var(--mute); }
+  section.look { max-width: 1180px; margin: 36px auto 48px; padding: 0 16px; }
+  .look > header { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px; border-top:1px solid var(--line); padding-top:18px; }
+  .look > header b { font: 500 26px "Frank Ruhl Libre", serif; color: var(--brass); }
+  .look > header span { color: var(--mute); }
+  .phones { display:flex; gap:20px; overflow-x:auto; padding-bottom:10px; scroll-snap-type:x mandatory; }
+  .phone { flex:0 0 340px; height:720px; border-radius:40px; border:8px solid #1d1d20; overflow:hidden; position:relative; scroll-snap-align:start; background:var(--ink); }
+  .scr { height:100%; display:flex; flex-direction:column; }
+  .status { display:flex; justify-content:space-between; padding:12px 22px 0; font:500 12px "IBM Plex Mono"; color:var(--mute); direction:ltr; }
+
+  /* Question image, booklet crop. Inverted so it reads as cream ink on the dark page, and cropped to the printed text. */
+  .crop { overflow:hidden; position:relative; height: var(--h, 150px); }
+  .crop img { position:absolute; top:0; right:-1%; width:212%; filter: invert(1) hue-rotate(180deg) sepia(.25) brightness(.95); mix-blend-mode: screen; }
+
+  /* =========== 1. Instrument =========== */
+  .ins { font-family:"IBM Plex Sans Hebrew"; }
+  .ins .top { padding:22px 24px 0; }
+  .ins .kicker { font:500 12px "IBM Plex Mono"; letter-spacing:.12em; color:var(--brass2); direction:ltr; text-align:right; }
+  .ins .days { display:flex; align-items:baseline; gap:10px; margin-top:6px; }
+  .ins .days b { font:300 92px/0.9 "Frank Ruhl Libre"; color:var(--cream); letter-spacing:-.02em; }
+  .ins .days span { font:400 17px/1.3 "Frank Ruhl Libre"; color:var(--mute); }
+  .ins .gauge { margin:22px 24px 0; }
+  .ins .gauge .lbl { display:flex; justify-content:space-between; font-size:13px; color:var(--mute); }
+  .ins .gauge .lbl b { font:500 15px "IBM Plex Mono"; color:var(--brass); }
+  .ins .ruler { position:relative; height:46px; margin-top:8px; direction:ltr;
+    background:
+      repeating-linear-gradient(90deg, var(--brass2) 0 1px, transparent 1px 10%) 0 0/100% 18px no-repeat,
+      repeating-linear-gradient(90deg, #3a352b 0 1px, transparent 1px 2%) 0 0/100% 9px no-repeat;
+    border-top:1px solid var(--brass2); }
+  .ins .ruler .nums { position:absolute; top:22px; inset-inline:0; display:flex; justify-content:space-between; font:400 10px "IBM Plex Mono"; color:var(--mute); }
+  .ins .ruler .ptr { position:absolute; top:-6px; left:68.6%; width:2px; height:30px; background:var(--brass); }
+  .ins .ruler .ptr::after { content:""; position:absolute; top:-6px; left:-4px; border:5px solid transparent; border-top-color:var(--brass); }
+  .ins .ruler .ghost { position:absolute; top:-2px; left:61%; width:1px; height:20px; background:#6d6656; }
+  .ins .friend { margin:4px 24px 0; font-size:12.5px; color:var(--mute); }
+  .ins .friend i { display:inline-block; width:10px; height:1px; background:#6d6656; vertical-align:middle; margin-inline-end:6px; }
+  .ins .go { margin:26px 24px 0; display:flex; justify-content:space-between; align-items:center; background:var(--brass); color:var(--ink); padding:18px 20px; font:600 18px "IBM Plex Sans Hebrew"; }
+  .ins .go small { font:500 13px "IBM Plex Mono"; opacity:.7; }
+  .ins ol { list-style:none; margin:14px 24px 0; padding:0; counter-reset:n; }
+  .ins li { counter-increment:n; display:grid; grid-template-columns:28px 1fr auto; align-items:baseline; padding:14px 0; border-bottom:1px solid var(--line); font-size:16.5px; }
+  .ins li::before { content:"0" counter(n); font:400 12px "IBM Plex Mono"; color:var(--brass2); }
+  .ins li em { font:500 14px "IBM Plex Mono"; font-style:normal; color:var(--mute); }
+  .ins li em.due { color:var(--rust); }
+  .ins .qtop { display:flex; justify-content:space-between; align-items:baseline; padding:18px 22px 0; }
+  .ins .qtop b { font:400 34px/1 "Frank Ruhl Libre"; }
+  .ins .qtop b small { font-size:16px; color:var(--mute); }
+  .ins .qtop span { font:500 13px "IBM Plex Mono"; color:var(--brass); }
+  .ins .ticks { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; margin:12px 22px 0; }
+  .ins .ticks i { height:3px; background:#2c2b28; }
+  .ins .ticks i.ok { background:var(--brass); } .ins .ticks i.no { background:var(--rust); } .ins .ticks i.now { background:var(--cream); }
+  .ins .src { margin:18px 22px 0; font:400 12px "IBM Plex Mono"; color:var(--mute); }
+  .ins .qbody { margin:6px 10px 0; --h:190px; }
+  .ins .opts { margin:auto 22px 0; display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .ins .opts div { text-align:center; padding:18px 0 14px; font:400 30px/1 "Frank Ruhl Libre"; color:var(--cream); border-inline-start:1px solid var(--line); position:relative; }
+  .ins .opts div:first-child { border-inline-start:0; }
+  .ins .opts .no { color:var(--rust); text-decoration:line-through; text-decoration-thickness:2px; }
+  .ins .opts .ok { color:var(--ink); background:var(--brass); }
+  .ins .opts div small { display:block; font:500 10px "IBM Plex Mono"; margin-top:6px; letter-spacing:.08em; }
+  .ins .verdict { margin:14px 22px 0; font-size:14.5px; color:var(--mute); }
+  .ins .verdict b { color:var(--cream); font-weight:500; }
+  .ins .next { margin:16px 22px 26px; padding:16px; text-align:center; border:1px solid var(--brass); color:var(--brass); font-weight:600; }
+
+  /* =========== 2. Departures board =========== */
+  .dep { font-family:"IBM Plex Sans Hebrew"; background:#0b0b0c; }
+  .dep .hd { padding:20px 20px 12px; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--brass); }
+  .dep .hd h2 { margin:0; font:600 22px "IBM Plex Sans Hebrew"; }
+  .dep .hd span { font:500 12px "IBM Plex Mono"; color:var(--brass); }
+  .flap { display:flex; gap:4px; direction:ltr; }
+  .flap i { font-style:normal; width:46px; height:64px; background:linear-gradient(#1c1c1f 50%, #161618 50%); border-radius:4px; display:grid; place-items:center; font:500 44px "IBM Plex Mono"; color:var(--brass); position:relative; box-shadow: inset 0 -1px 0 #000; }
+  .flap i::after { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:#050505; }
+  .dep .count { padding:20px; display:flex; align-items:center; justify-content:space-between; }
+  .dep .count p { margin:0; font-size:15px; color:var(--mute); line-height:1.35; }
+  .dep .count p b { display:block; color:var(--cream); font-weight:600; font-size:17px; }
+  .dep table { width:100%; border-collapse:collapse; }
+  .dep th { font:500 11px "IBM Plex Mono"; color:var(--mute); text-align:right; padding:8px 20px 6px; letter-spacing:.08em; border-bottom:1px solid var(--line); }
+  .dep td { padding:15px 20px; border-bottom:1px solid var(--line); font-size:16px; }
+  .dep td.n { font:500 15px "IBM Plex Mono"; color:var(--brass); width:64px; }
+  .dep td.s { font:500 12px "IBM Plex Mono"; text-align:left; color:var(--mute); }
+  .dep td.s.due { color:var(--ink); }
+  .dep td.s.due span { background:var(--rust); padding:3px 6px; }
+  .dep tr.board td { color:var(--cream); }
+  .dep .vs { margin:auto 20px 22px; display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line); }
+  .dep .vs div { background:#0b0b0c; padding:12px 14px; }
+  .dep .vs small { color:var(--mute); font-size:12px; }
+  .dep .vs b { display:block; font:500 26px "IBM Plex Mono"; color:var(--cream); }
+  .dep .vs div:first-child b { color:var(--brass); }
+  .dep .qh { padding:18px 20px 12px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); }
+  .dep .qh .flap i { width:30px; height:42px; font-size:26px; }
+  .dep .qh p { margin:0; font:500 12px "IBM Plex Mono"; color:var(--mute); text-align:left; direction:ltr; }
+  .dep .qh p b { display:block; color:var(--cream); font-size:14px; }
+  .dep .qbody { margin:14px 8px 0; --h:190px; }
+  .dep .opts { margin:auto 20px 0; display:flex; flex-direction:column; gap:6px; }
+  .dep .opts div { display:flex; justify-content:space-between; align-items:center; padding:13px 16px; background:#141416; font:500 18px "IBM Plex Mono"; }
+  .dep .opts div span { font:500 12px "IBM Plex Mono"; color:var(--mute); }
+  .dep .opts .no { background:transparent; outline:1px solid var(--rust); color:var(--rust); }
+  .dep .opts .no span { color:var(--rust); }
+  .dep .opts .ok { background:var(--brass); color:#0b0b0c; }
+  .dep .opts .ok span { color:#0b0b0c; }
+  .dep .next { margin:12px 20px 24px; text-align:center; padding:15px; font-weight:600; border-top:2px solid var(--brass); color:var(--brass); }
+
+  /* =========== 3. Ledger =========== */
+  .led { font-family:"Frank Ruhl Libre", serif; background:#100f0d; }
+  .led .mast { padding:22px 22px 10px; border-bottom:1px solid var(--brass2); display:flex; justify-content:space-between; align-items:baseline; }
+  .led .mast b { font:400 21px "Bellefair", serif; letter-spacing:.02em; }
+  .led .mast span { font:400 13px "IBM Plex Sans Hebrew"; color:var(--mute); }
+  .led h2 { margin:22px 22px 0; font:300 46px/1.02 "Frank Ruhl Libre"; letter-spacing:-.01em; }
+  .led h2 em { font-style:normal; color:var(--brass); }
+  .led .lede { margin:12px 22px 0; font:400 16px/1.5 "IBM Plex Sans Hebrew"; color:var(--mute); max-width:28ch; }
+  .led .cols { margin:22px 22px 0; display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .led .cols div { padding:14px 0; }
+  .led .cols div + div { border-inline-start:1px solid var(--line); padding-inline-start:16px; }
+  .led .cols small { font:400 12px "IBM Plex Sans Hebrew"; color:var(--mute); display:block; }
+  .led .cols b { font:400 40px/1.1 "Frank Ruhl Libre"; color:var(--cream); }
+  .led .cols b sub { font-size:14px; color:var(--mute); vertical-align:baseline; margin-inline-start:4px; }
+  .led .cols div:first-child b { color:var(--brass); }
+  .led .menu { margin:8px 22px 0; }
+  .led .menu a { display:flex; justify-content:space-between; align-items:baseline; padding:13px 0; border-bottom:1px solid var(--line); color:var(--cream); text-decoration:none; font:400 21px "Frank Ruhl Libre"; }
+  .led .menu a span { font:400 13px "IBM Plex Sans Hebrew"; color:var(--mute); }
+  .led .menu a.first { font-weight:500; }
+  .led .menu a.first span { color:var(--brass); }
+  .led .menu a.due span { color:var(--rust); }
+  .led .qmast { padding:18px 22px 10px; border-bottom:1px solid var(--brass2); display:flex; justify-content:space-between; align-items:baseline; font:400 13px "IBM Plex Sans Hebrew"; color:var(--mute); }
+  .led .qmast b { font:400 30px/1 "Frank Ruhl Libre"; color:var(--cream); }
+  .led .qmast b small { font-size:15px; color:var(--mute); }
+  .led .qbody { margin:16px 10px 0; --h:190px; }
+  .led .opts { margin:auto 22px 0; }
+  .led .opts div { display:flex; gap:14px; align-items:baseline; padding:12px 0; border-top:1px solid var(--line); font:400 19px "Frank Ruhl Libre"; }
+  .led .opts div i { font-style:normal; width:24px; color:var(--mute); }
+  .led .opts .no { color:var(--rust); }
+  .led .opts .no s { text-decoration-thickness:1px; }
+  .led .opts .ok { color:var(--brass); }
+  .led .opts .ok::after { content:"התשובה הרשמית"; margin-inline-start:auto; font:400 12px "IBM Plex Sans Hebrew"; color:var(--brass2); }
+  .led .next { margin:14px 22px 24px; padding:15px; text-align:center; background:var(--cream); color:#100f0d; font:500 18px "Frank Ruhl Libre"; }
+
+  .note { max-width:760px; margin:0 auto 40px; padding:0 20px; font-size:13px; color:var(--mute); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>חצות ופליז, שלוש גרסאות</h1>
+  <p>אותו עולם כהה עם פליז, שלוש אישיויות שונות. בלי כרטיסים מעוגלים ובלי כפתורי גלולה. השאלה מוצגת כמו בחוברת, בדיו בהירה על הדף הכהה. גללו הצידה בכל גרסה.</p>
+</div>
+
+<section class="look">
+  <header><b>1 · מכשיר מדידה</b><span>סרגל ציונים עם מחוג, ספרות סריף גדולות, קווים דקים במקום קופסאות</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr ins">
+      <div class="status"><span>10:48</span><span>● ● ●</span></div>
+      <div class="top">
+        <div class="kicker">APR 2027 · מועד אביב</div>
+        <div class="days"><b>118</b><span>ימים<br>עד המבחן</span></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl"><span>אומדן אחרון, רב־תחומי</span><b dir="ltr">612–640</b></div>
+        <div class="ruler"><div class="ghost"></div><div class="ptr"></div>
+          <div class="nums"><span>200</span><span>300</span><span>400</span><span>500</span><span>600</span><span>700</span><span>800</span></div></div>
+      </div>
+      <div class="friend"><i></i>הקו האפור: דניאל, 588</div>
+      <div class="go"><span>תרגול מהיר</span><small>10 שאלות</small></div>
+      <ol>
+        <li><span>חזרה על טעויות</span><em class="due">7 היום</em></li>
+        <li><span>פרק בזמן</span><em>20:00</em></li>
+        <li><span>מבחן מלא</span><em>80:00</em></li>
+        <li><span>מטלת כתיבה</span><em>30:00</em></li>
+      </ol>
+    </div></div>
+    <div class="phone"><div class="scr ins">
+      <div class="status"><span>10:51</span><span>● ● ●</span></div>
+      <div class="qtop"><b>4<small> / 10</small></b><span>03:12</span></div>
+      <div class="ticks"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="src">סתיו 2025 · מילולי א׳ · אנלוגיות</div>
+      <div class="qbody crop"><img src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="opts"><div>1</div><div class="no">2<small>בחרת</small></div><div>3</div><div class="ok">4<small>נכון</small></div></div>
+      <div class="verdict">התשובה הרשמית היא <b>4</b>. השאלה נכנסה לחזרה על טעויות.</div>
+      <div class="next">לשאלה הבאה</div>
+    </div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>2 · לוח יציאות</b><span>ספרות מתהפכות כמו בשדה תעופה, המצבים כרשימת טיסות</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr dep">
+      <div class="status"><span>10:48</span><span>● ● ●</span></div>
+      <div class="hd"><h2>בוקר טוב, אור</h2><span>APR 2027</span></div>
+      <div class="count"><p><b>ימים לאביב</b>מועד אפריל 2027</p><div class="flap"><i>1</i><i>1</i><i>8</i></div></div>
+      <table>
+        <tr><th>זמן</th><th>יעד</th><th style="text-align:left">סטטוס</th></tr>
+        <tr class="board"><td class="n">10 ש׳</td><td>תרגול מהיר</td><td class="s">עלייה</td></tr>
+        <tr><td class="n">7 ש׳</td><td>חזרה על טעויות</td><td class="s due"><span>היום</span></td></tr>
+        <tr><td class="n">20:00</td><td>פרק בזמן</td><td class="s">פתוח</td></tr>
+        <tr><td class="n">80:00</td><td>מבחן מלא</td><td class="s">פתוח</td></tr>
+        <tr><td class="n">30:00</td><td>מטלת כתיבה</td><td class="s">פתוח</td></tr>
+      </table>
+      <div class="vs"><div><small>אור, אומדן אחרון</small><b>612</b></div><div><small>דניאל</small><b>588</b></div></div>
+    </div></div>
+    <div class="phone"><div class="scr dep">
+      <div class="status"><span>10:51</span><span>● ● ●</span></div>
+      <div class="qh"><div class="flap"><i>0</i><i>4</i></div><p><b>סתיו 2025</b>מילולי א׳ · 03:12</p></div>
+      <div class="qbody crop"><img src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="opts">
+        <div><b>1</b><span></span></div>
+        <div class="no"><b>2</b><span>בחרת</span></div>
+        <div><b>3</b><span></span></div>
+        <div class="ok"><b>4</b><span>התשובה הרשמית</span></div>
+      </div>
+      <div class="next">לשאלה הבאה</div>
+    </div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>3 · עיתון ערב</b><span>טיפוגרפיה של עיתון, כותרת גדולה, טורים וקווים, בלי שום קופסה</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr led">
+      <div class="status"><span>10:48</span><span>● ● ●</span></div>
+      <div class="mast"><b>פסיכומטרי</b><span>יום שני, 14 בדצמבר</span></div>
+      <h2>עוד <em>118</em> ימים<br>עד אפריל.</h2>
+      <p class="lede">אתמול ענית על 23 שאלות. 7 טעויות מחכות לחזרה היום.</p>
+      <div class="cols"><div><small>אור</small><b>612</b></div><div><small>דניאל</small><b>588</b></div></div>
+      <div class="menu">
+        <a class="first">תרגול מהיר<span>10 שאלות</span></a>
+        <a class="due">חזרה על טעויות<span>7 היום</span></a>
+        <a>פרק בזמן<span>20 דקות</span></a>
+        <a>מבחן מלא<span>80 דקות</span></a>
+        <a>מטלת כתיבה<span>30 דקות</span></a>
+      </div>
+    </div></div>
+    <div class="phone"><div class="scr led">
+      <div class="status"><span>10:51</span><span>● ● ●</span></div>
+      <div class="qmast"><b>שאלה 4<small> מתוך 10</small></b><span>סתיו 2025 · 03:12</span></div>
+      <div class="qbody crop"><img src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="opts">
+        <div><i>1</i></div>
+        <div class="no"><i>2</i><s>בחרת</s></div>
+        <div><i>3</i></div>
+        <div class="ok"><i>4</i></div>
+      </div>
+      <div class="next">לשאלה הבאה</div>
+    </div></div>
+  </div>
+</section>
+<p class="note">המספרים והשמות כאן לדוגמה בלבד. השאלה היא שאלה אמיתית מסתיו 2025.</p>
+</body>
+</html>
