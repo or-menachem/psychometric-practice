@@ -149,51 +149,48 @@ function alertBox(msg) {
   $app.prepend(d);
 }
 
+const GOALS = [10, 20, 30, 50];
 routes["/"] = async () => {
   $app.innerHTML = `<p class="loading">טוען…</p>`;
   const [due, st] = await Promise.all([dueCount(), myStats(profile.id)]);
   if (stale("/")) return;
   const d = document.getElementById("duedot"); d.hidden = !due; d.textContent = due;
-  const now = new Date();
-  const sunday = new Date(now); sunday.setDate(now.getDate() - now.getDay());
-  const week = DAYS.map((name, i) => {
-    const day = new Date(sunday); day.setDate(sunday.getDate() + i);
-    const key = day.toLocaleDateString("en-CA");
-    return `<div class="${st.days.has(key) ? "done" : ""} ${i === now.getDay() ? "today" : ""}"><i></i>${name}</div>`;
-  }).join("");
-  const area = drillPrefs.area === "quant" ? "כמותית" : "מילולית";
-  const lastLine = st.lastDay ? `אחרון: ${new Date(st.lastDay).toLocaleDateString("he-IL", { day: "numeric", month: "long" })} · ${st.lastDayCount} שאלות` : "עוד לא תרגלת. 10 שאלות לוקחות בערך 10 דקות.";
+  const goal = Number(localStorage.getItem("goal") || 20);
+  const todayN = st.today;
+  const frac = Math.min(1, todayN / goal);
+  const C = 2 * Math.PI * 42;
+  const goalText = todayN >= goal ? "השלמת את המטרה היומית!" : todayN ? `עוד ${goal - todayN} שאלות למטרה היומית` : "עוד לא התחלת היום";
   $app.innerHTML = `
-    <h1>שלום, <em>${esc(profile.name)}</em></h1>
-    <p class="sub">${st.weekDays ? `תרגלת ${st.weekDays === 1 ? "יום אחד" : st.weekDays + " ימים"} השבוע` : "השבוע עוד לא תרגלת"}</p>
-    <div class="week">${week}</div>
-    <button class="primary" id="quick">תרגול מהיר · 10 שאלות ${area}</button>
-    <div class="under">${lastLine}</div>
-    <a class="btn ghost" href="#/drill">＋ בחירת סוג שאלה ונושא</a>
-
-    <div class="label">מצבי תרגול<span>גוללים הצידה</span></div>
-    <div class="rail">
-      <a class="mode" href="#/chapter" style="--c:var(--c-verbal);--c2:var(--c-quant)"><div class="dash"><i></i><i></i><i class="alt"></i><i class="alt"></i></div><b>פרק בזמן</b><span>פרק אחד · 20 דקות</span></a>
-      <a class="mode" href="#/exam" style="--c:var(--c-verbal);--c2:var(--c-quant)"><div class="dash"><i></i><i></i><i></i><i class="alt"></i><i class="alt"></i><i class="alt"></i></div><b>מבחן מלא</b><span>4 פרקים · 80 דקות · אומדן ציון</span></a>
-      <a class="mode" href="#/writing" style="--c:var(--c-writing)"><div class="dash"><i></i><i></i><i></i></div><b>מטלת כתיבה</b><span>30 דקות · חיבורים לדוגמה</span></a>
+    <div class="homebar">
+      <a class="who" href="#/me"><i>${esc(profile.name.trim()[0] || "?")}</i>${esc(profile.name)}</a>
+      <a class="pill ${due ? "hot" : ""}" href="#/review"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>${due}</a>
     </div>
 
-    <div style="height:18px"></div>
-    <a class="panel go ${due ? "red" : ""}" href="#/review">
-      <div class="k">חזרה על טעויות</div>
-      <div class="v">${due ? `<span class="num">${due}</span> שאלות מחכות היום` : "אין שאלות לחזרה היום"}</div>
-      <div class="d">שאלה שטעית בה חוזרת עד שעונים עליה נכון פעמיים</div>
-    </a>
-    ${st.lastExam ? `<a class="panel go" href="#/me">
-      <div class="k">מבחן מלא אחרון · ${esc(examName(st.lastExam.exam))}</div>
-      <div class="v"><span class="num">${st.lastExam.general_low}–${st.lastExam.general_high}</span> אומדן רב־תחומי</div>
-      <div class="d">מילולי ${st.lastExam.verbal} · כמותי ${st.lastExam.quant}</div>
-    </a>` : `<a class="panel go" href="#/exam">
-      <div class="k">אומדן ציון</div>
-      <div class="v">עוד אין אומדן</div>
-      <div class="d">מבחן מלא אחד נותן אומדן לפי טבלאות החוברת</div>
-    </a>`}`;
-  $app.querySelector("#quick").onclick = () => { drillPrefs.count = 10; startDrill(); };
+    <button class="goal" id="goal" aria-label="שינוי המטרה היומית">
+      <svg viewBox="0 0 100 100" class="ring"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="42" class="fill" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - frac)}"/></svg>
+      <div class="ringnum"><b>${todayN}</b><small>/${goal}</small></div>
+      <div class="goaltext"><span>היום</span><b>${goalText}</b><small>הקשה משנה את המטרה</small></div>
+    </button>
+
+    <div class="tiles">
+      <button class="tile3 brass" data-area="verbal"><span class="glyph">א</span><b>מילולית</b><small>10 שאלות</small></button>
+      <button class="tile3 copper" data-area="quant"><span class="glyph">%</span><b>כמותית</b><small>10 שאלות</small></button>
+      <a class="tile3 wide ${due ? "coral" : "plain"}" href="#/review"><span class="glyph">↺</span><b>חזרה על טעויות</b><small>${due ? `${due} שאלות מחכות לך היום` : "אין מה לחזור היום"}</small></a>
+      <a class="tile3 plain" href="#/chapter"><span class="glyph sm">20′</span><b>פרק בזמן</b><small>כמו בבחינה</small></a>
+      <a class="tile3 plain" href="#/exam"><span class="glyph sm">80′</span><b>מבחן מלא</b><small>עם אומדן ציון</small></a>
+      <a class="tile3 plain" href="#/writing"><span class="glyph">✎</span><b>מטלת כתיבה</b><small>30 דקות</small></a>
+      <a class="tile3 plain" href="#/drill"><span class="glyph">⚙</span><b>תרגול לפי בחירה</b><small>סוג, נושא ושנה</small></a>
+    </div>
+    ${st.lastExam ? `<a class="card3" href="#/me"><span>מבחן מלא אחרון · ${esc(examName(st.lastExam.exam))}</span><b>${st.lastExam.general_low}–${st.lastExam.general_high}</b><small>מילולי ${st.lastExam.verbal} · כמותי ${st.lastExam.quant}</small></a>` : ""}`;
+  $app.querySelectorAll("button[data-area]").forEach((bt) => bt.onclick = () => {
+    Object.assign(drillPrefs, { area: bt.dataset.area, types: [], topics: [], count: 10 });
+    localStorage.setItem("drillPrefs", JSON.stringify(drillPrefs));
+    startDrill();
+  });
+  $app.querySelector("#goal").onclick = () => {
+    localStorage.setItem("goal", String(GOALS[(GOALS.indexOf(goal) + 1) % GOALS.length]));
+    render();
+  };
 };
 
 async function myStats(pid) {
@@ -222,6 +219,7 @@ async function myStats(pid) {
     if (type) { s.byType[type] ??= { c: 0, t: 0 }; s.byType[type].t++; if (a.correct) s.byType[type].c++; }
   }
   s.weekDays = s.days.size;
+  s.today = perDay[new Date().toLocaleDateString("en-CA")] || 0;
   const keys = Object.keys(perDay).sort();
   if (keys.length) { s.lastDay = keys[keys.length - 1]; s.lastDayCount = perDay[s.lastDay]; }
   const { data: res } = await sb.from("results").select("*").eq("profile_id", pid).eq("kind", "full").order("created_at", { ascending: false });
@@ -332,7 +330,7 @@ async function startDrill() {
   // keep questions that share a passage/chart together
   const picked = pool.slice(0, drillPrefs.count);
   picked.sort((a, b) => (a.g || a.id).localeCompare(b.g || b.id) || a.n - b.n);
-  session = { mode: "drill", ids: picked.map((q) => q.id), idx: 0, answers: {}, instant: true };
+  session = { mode: "drill", ids: picked.map((q) => q.id), idx: 0, answers: {}, instant: true, started: Date.now() };
   go("/run");
 }
 
@@ -354,7 +352,7 @@ routes["/review"] = async () => {
     ${due.length ? `<button class="primary" id="go">התחלת חזרה</button>` : `<a class="btn ghost" href="#/drill">אין מה לחזור היום. לתרגול רגיל</a>`}`;
   if (due.length) $app.querySelector("#go").onclick = () => {
     const ids = shuffle(due.map((r) => r.qid)).slice(0, 30);
-    session = { mode: "review", ids, idx: 0, answers: {}, instant: true };
+    session = { mode: "review", ids, idx: 0, answers: {}, instant: true, started: Date.now() };
     go("/run");
   };
 };
@@ -414,68 +412,75 @@ function drawQuestion() {
   const ans = s.answers[q.id];
   const group = q.g ? M.groups[q.g] : null;
   const prevSameGroup = s.idx > b.start && QBY[s.ids[s.idx - 1]].g === q.g;
-  const showFeedback = s.instant && ans !== undefined;
-  const label = s.mode === "drill" || s.mode === "review" ? `${examName(q.e)} · ${CH_NAME[q.c].split(" – ")[0]} · ${M.types[q.t] || ""}` : `${examName(s.exam)} · ${CH_NAME[q.c]}`;
+  const checked = s.instant && ans !== undefined;
+  const pick = s.instant ? (checked ? ans : s.pending) : ans;
+  const label = s.mode === "drill" || s.mode === "review" ? `${examName(q.e)} · ${M.types[q.t] || CH_NAME[q.c]}` : `${examName(s.exam)} · ${CH_NAME[q.c]}`;
   const posInCh = s.idx - b.start + 1;
   const lenCh = b.end - b.start;
-  const segs = s.ids.slice(b.start, b.end).map((id, i) => {
-    const a = s.answers[id];
-    let c = "";
-    if (b.start + i === s.idx) c = "now";
-    else if (a !== undefined) c = s.instant ? (a === QBY[id].a ? "ok" : "no") : "done";
-    return `<i class="${c}"></i>`;
-  }).join("");
+  const doneCount = s.instant ? s.ids.slice(b.start, b.end).filter((id) => s.answers[id] !== undefined).length : posInCh - 1;
   const groupTitle = group ? (group.kind === "reading" ? "קטע הקריאה" : group.kind === "instructions" ? `הנתונים לשאלות ${group.range[0]}–${group.range[1]}` : group.kind === "table" ? "הטבלה" : "התרשים") : "";
+  const right = checked && ans === q.a;
   $app.innerHTML = `
-    <div class="qtop">
-      <div class="pos">${posInCh}<small> / ${lenCh}</small></div>
-      ${s.end ? `<span class="timer" id="timer"></span>` : ""}
-      <button class="quit" id="quit">יציאה</button>
+    <div class="qbar">
+      <button class="x" id="quit" aria-label="יציאה">✕</button>
+      <div class="pbar"><i style="width:${Math.max(4, (100 * doneCount) / lenCh)}%"></i></div>
+      ${s.end ? `<span class="timer" id="timer"></span>` : s.streak >= 2 ? `<span class="combo">${s.streak} ברצף</span>` : `<span class="count">${posInCh}/${lenCh}</span>`}
     </div>
-    <div class="segs">${segs}</div>
-    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button id="formulas">נוסחאות</button>` : ""}</div>
-    ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle} · ${prevSameGroup ? "פתיחה" : "סגירה"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
+    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}</div>
+    ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle}<span>${prevSameGroup ? "פתיחה" : "סגירה"}</span></summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
     ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="שאלה ${q.n}" data-zoom></div>`).join("")}
     <p class="hint">הקשה על השאלה מגדילה אותה</p>
     <div class="answers">${[1, 2, 3, 4].map((n) => {
-      let cls = "", tag = "";
-      if (showFeedback) { if (n === q.a) { cls = "good"; tag = "נכון"; } else if (n === ans) { cls = "bad"; tag = "בחרת"; } }
-      else if (n === ans) cls = "sel";
-      return `<button data-n="${n}" class="${cls}" ${showFeedback ? "disabled" : ""}>${n}${tag ? `<small>${tag}</small>` : ""}</button>`;
+      let cls = "";
+      if (checked) { if (n === q.a) cls = "good"; else if (n === ans) cls = "bad"; }
+      else if (n === pick) cls = "sel";
+      return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}>${n}</button>`;
     }).join("")}</div>
-    ${showFeedback ? `<div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === q.a ? "<b>נכון.</b>" : `<b>לא נכון.</b> התשובה הרשמית היא <b>${q.a}</b>, והשאלה נכנסה לחזרה על טעויות.`}</div>` : ""}
-    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>` : ""}
-    <div class="tools ${s.instant ? "" : "three"}">
-      <button id="prev" ${s.idx <= b.start ? "disabled" : ""}>הקודמת</button>
-      ${s.instant
-        ? `<button class="primary" id="next" ${ans === undefined ? "disabled" : ""}>${s.idx === s.ids.length - 1 ? "סיום" : "הבאה"}</button>`
-        : `<button id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום פרק" : "הגשה"}</button><button class="primary" id="next" ${s.idx === b.end - 1 ? "disabled" : ""}>הבאה</button>`}
-    </div>`;
+    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>
+      <div class="tools">
+        <button class="btn3 dim" id="prev" ${s.idx <= b.start ? "disabled" : ""}>הקודמת</button>
+        <button class="btn3 dim" id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום פרק" : "הגשה"}</button>
+        <button class="btn3 primary" id="next" ${s.idx === b.end - 1 ? "disabled" : ""}>הבאה</button>
+      </div>` : `<div class="dock-space"></div>`}
+    ${s.instant ? `<div class="dock ${checked ? (right ? "is-good" : "is-bad") : ""}">
+      ${checked ? `<div class="verdict">
+          <b>${right ? PRAISE[(s.idx + s.ids.length) % PRAISE.length] : "לא הפעם"}</b>
+          <span>${right ? (s.streak >= 3 ? `${s.streak} נכונות ברצף` : "התשובה הנכונה") : `התשובה הנכונה היא ${q.a}. השאלה תחזור בחזרה על טעויות.`}</span>
+        </div>
+        <button class="btn3 ${right ? "good" : "bad"}" id="next">${s.idx === s.ids.length - 1 ? "סיום" : "המשך"}</button>`
+      : `<button class="btn3 primary" id="check" ${pick === undefined ? "disabled" : ""}>בדיקה</button>`}
+    </div>` : ""}`;
+
   $app.querySelector("#quit").onclick = () => {
     const answered = Object.keys(s.answers).length;
     if (!s.instant && answered && !confirm("לצאת? התשובות בפרק הזה לא יישמרו.")) return;
     session = null; go("/");
   };
-
-  $app.querySelectorAll(".answers button").forEach((btn) => btn.onclick = async () => {
+  $app.querySelectorAll(".answers button").forEach((btn) => btn.onclick = () => {
     const n = Number(btn.dataset.n);
-    if (s.instant) {
-      if (s.answers[q.id] !== undefined) return;
-      s.answers[q.id] = n;
-      drawQuestion();
-      recordAnswer(q, n, s.mode);
-    } else {
-      s.answers[q.id] = n;
-      drawQuestion();
-    }
+    if (s.instant) { if (checked) return; s.pending = n; }
+    else s.answers[q.id] = n;
+    drawQuestion();
   });
-  const prev = $app.querySelector("#prev");
-  prev.onclick = () => { s.idx--; drawQuestion(); window.scrollTo(0, 0); };
+  const check = $app.querySelector("#check");
+  if (check) check.onclick = () => {
+    const n = s.pending;
+    if (n === undefined) return;
+    s.answers[q.id] = n;
+    s.pending = undefined;
+    s.streak = n === q.a ? (s.streak || 0) + 1 : 0;
+    s.best = Math.max(s.best || 0, s.streak);
+    recordAnswer(q, n, s.mode);
+    drawQuestion();
+    if (navigator.vibrate) navigator.vibrate(n === q.a ? 15 : [30, 40, 30]);
+  };
   const next = $app.querySelector("#next");
-  next.onclick = () => {
+  if (next) next.onclick = () => {
     if (s.instant && s.idx === s.ids.length - 1) return finishInstant();
     s.idx++; drawQuestion(); window.scrollTo(0, 0);
   };
+  const prev = $app.querySelector("#prev");
+  if (prev) prev.onclick = () => { s.idx--; drawQuestion(); window.scrollTo(0, 0); };
   $app.querySelectorAll(".grid-nav button").forEach((bt) => bt.onclick = () => { s.idx = Number(bt.dataset.i); drawQuestion(); window.scrollTo(0, 0); });
   const fin = $app.querySelector("#finish");
   if (fin) fin.onclick = () => {
@@ -488,6 +493,8 @@ function drawQuestion() {
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
   if (s.end) startTimer();
 }
+
+const PRAISE = ["מעולה!", "יפה!", "בדיוק!", "נכון!", "אלוף!", "חזק!"];
 
 function startTimer() {
   stopTimer();
@@ -527,17 +534,28 @@ async function finishInstant() {
   const s = session;
   const ids = s.ids;
   const correct = ids.filter((id) => s.answers[id] === QBY[id].a).length;
-  document.body.classList.remove("focus");
+  const acc = Math.round((100 * correct) / ids.length);
+  const secs = Math.round((Date.now() - (s.started || Date.now())) / 1000);
+  document.body.classList.add("focus");
+  const title = correct === ids.length ? "סבב מושלם!" : acc >= 70 ? "סבב מעולה!" : acc >= 40 ? "סבב הושלם!" : "כל סבב מקדם";
   $app.innerHTML = `
-    <h1>${correct === ids.length ? "מושלם." : correct >= ids.length * 0.7 ? "יפה <em>מאוד.</em>" : "סבב <em>הושלם.</em>"}</h1>
-    <div class="score">
-      <div class="k">תשובות נכונות</div>
-      <div class="big">${correct}<span style="color:var(--muted);font-size:36px"> / ${ids.length}</span></div>
-      <div class="d">${ids.length - correct ? `${ids.length - correct} שאלות נכנסו לחזרה על טעויות` : "אף שאלה לא נכנסה לחזרה"}</div>
+    <div class="finish">
+      <div class="burst" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${60 + (i % 3) * 26}px"></i>`).join("")}</div>
+      <div class="medal">${correct}<small>/${ids.length}</small></div>
+      <h1>${title}</h1>
+      <div class="statrow">
+        <div class="stat brass"><span>נכונות</span><b>${correct}</b></div>
+        <div class="stat green"><span>דיוק</span><b>${acc}%</b></div>
+        <div class="stat blue"><span>ברצף, שיא</span><b>${s.best || 0}</b></div>
+      </div>
+      <p class="muted center">${ids.length - correct ? `${ids.length - correct} שאלות נכנסו לחזרה על טעויות` : "אף שאלה לא נכנסה לחזרה על טעויות"}${secs > 20 ? ` · ${fmt(secs)} דקות` : ""}</p>
     </div>
-    <div class="segs" style="margin-bottom:18px">${ids.map((id) => `<i class="${s.answers[id] === QBY[id].a ? "ok" : "no"}"></i>`).join("")}</div>
-    <div class="btnrow"><button class="primary" id="again">עוד סבב</button><a class="btn ghost" href="#/">לדף הבית</a></div>`;
+    <div class="dock is-end">
+      <button class="btn3 primary" id="again">עוד סבב</button>
+      <a class="btn3 dim" href="#/">סיום</a>
+    </div>`;
   $app.querySelector("#again").onclick = () => (s.mode === "review" ? go("/review") : startDrill());
+  $app.querySelector('a.btn3').onclick = () => document.body.classList.remove("focus");
   session = null;
   refreshDueDot();
 }
@@ -590,7 +608,7 @@ function reviewOne(i) {
     ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
     <div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}${n === q.a ? "<small>נכון</small>" : n === ans ? "<small>בחרת</small>" : ""}</button>`).join("")}</div>
     <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `<b>לא ענית.</b> התשובה הרשמית היא <b>${q.a}</b>.` : ans === q.a ? "<b>נכון.</b>" : `<b>ענית ${ans}.</b> התשובה הרשמית היא <b>${q.a}</b>.`}</div>
-    <div class="tools"><button id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
+    <div class="tools"><button class="btn3 dim" id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="btn3 primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
   $app.querySelector("#back").onclick = () => finishTimedView();
   $app.querySelector("#p").onclick = () => reviewOne(i - 1);
   $app.querySelector("#n").onclick = () => reviewOne(i + 1);
@@ -660,7 +678,7 @@ routes["/write"] = async (params) => {
     <div class="sheet"><img src="${img(w.prompt)}" data-zoom></div>
     <textarea id="essay" placeholder="כתבו כאן את החיבור…">${esc(localStorage.getItem(key) || "")}</textarea>
     <p class="muted small" id="wc"></p>
-    <div class="tools"><button id="reset">התחלה מחדש</button><button class="primary" id="done">סיום וחיבורים לדוגמה</button></div>`;
+    <div class="tools"><button class="btn3 dim" id="reset">התחלה מחדש</button><button class="btn3 primary" id="done">סיום וחיבורים</button></div>`;
   const ta = $app.querySelector("#essay");
   const wc = () => { $app.querySelector("#wc").textContent = `${ta.value.trim().split(/\s+/).filter(Boolean).length} מילים`; };
   ta.oninput = () => { localStorage.setItem(key, ta.value); wc(); };
