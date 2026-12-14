@@ -63,7 +63,7 @@ button, .btn {
   width: 100%; background: var(--face); color: var(--fg); border: 0;
   font: 800 18px/1.1 var(--font); padding: 16px 18px; border-radius: 16px;
   box-shadow: 0 5px 0 var(--edge3); transform: translateY(0); transition: transform .06s, box-shadow .06s;
-  display: inline-flex; align-items: center; justify-content: center; margin-bottom: 5px;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 5px;
 }
 .btn3:active:not(:disabled), button.primary:active:not(:disabled), .btn.primary:active, .btn.ghost:active, button.ghost:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge3); }
 .btn3.primary, button.primary, .btn.primary { --face: var(--brass); --edge3: var(--brass-edge); --fg: var(--ink); }
@@ -288,3 +288,4 @@ body.focus .tabbar { display: none; }
 @keyframes rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d) - 40px)) scale(.6); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.medal, .ringnum, .count { direction: ltr; unicode-bidi: isolate; }
