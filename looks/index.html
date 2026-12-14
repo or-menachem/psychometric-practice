@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בחירת עיצוב · פסיכומטרי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Heebo:wght@400;600;800;900&family=Assistant:wght@400;600;800&family=Secular+One&family=Karantina:wght@400;700&family=Varela+Round&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #e9e8e4; color: #1b1c1f; font: 16px/1.5 "Heebo", system-ui, sans-serif; }
+  .intro { max-width: 760px; margin: 0 auto; padding: 28px 20px 8px; }
+  .intro h1 { font: 800 28px/1.2 "Heebo"; margin: 0 0 6px; }
+  .intro p { margin: 0; color: #55585e; }
+  section.look { max-width: 980px; margin: 28px auto; padding: 0 16px; }
+  .look > header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .look > header b { font: 800 22px "Heebo"; }
+  .look > header span { color: #55585e; }
+  .phones { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 8px; }
+  .phone { flex: 0 0 300px; height: 620px; border-radius: 34px; border: 9px solid #111; overflow: hidden; position: relative; box-shadow: 0 18px 40px -18px rgba(0,0,0,.45); }
+  .phone .scr { height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  .qimg { display: block; width: 100%; }
+  .note { font-size: 13px; color: #55585e; margin-top: 8px; max-width: 640px; }
+
+  /* ---------- A. White City ---------- */
+  .wc { font-family: "Rubik"; background: #f3f4f1; color: #16324a; }
+  .wc .bar { background: #16324a; color: #f3f4f1; padding: 18px 18px 14px; border-radius: 0 0 28px 28px; }
+  .wc .bar small { opacity: .75; font-size: 13px; }
+  .wc .bar h2 { margin: 2px 0 12px; font: 700 24px "Rubik"; }
+  .wc .windows { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; background: #f3f4f1; padding: 6px; border-radius: 10px; }
+  .wc .windows i { height: 18px; border-radius: 3px; background: #d6dde3; }
+  .wc .windows i.on { background: #e8a33d; }
+  .wc .windows i.miss { background: #c4573f; }
+  .wc .body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .wc .go { background: #e8a33d; color: #16324a; border-radius: 999px; padding: 15px; font: 700 18px "Rubik"; text-align: center; }
+  .wc .rowc { display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid #d6dde3; font-weight: 500; }
+  .wc .rowc em { font-style: normal; color: #c4573f; font-weight: 700; }
+  .wc .q { padding: 12px; gap: 10px; display: flex; flex-direction: column; }
+  .wc .sheet { background: #fff; border-radius: 16px; padding: 6px; }
+  .wc .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+  .wc .ans div { border: 2px solid #16324a; border-radius: 999px; text-align: center; padding: 10px 0; font: 700 17px "Rubik"; }
+  .wc .ans .ok { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
+  .wc .ans .no { background: #c4573f; border-color: #c4573f; color: #fff; }
+
+  /* ---------- B. Bus route ---------- */
+  .bus { font-family: "Heebo"; background: #fff; color: #10151c; }
+  .bus .top { background: #0a6c3f; color: #fff; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+  .bus .num { background: #fff; color: #0a6c3f; font: 900 26px "Heebo"; border-radius: 10px; padding: 2px 12px; }
+  .bus .top b { font: 800 18px "Heebo"; display: block; }
+  .bus .top small { opacity: .85; }
+  .bus .route { padding: 18px 26px 6px; position: relative; }
+  .bus .stop { display: flex; align-items: center; gap: 14px; padding: 9px 0; position: relative; font-weight: 600; }
+  .bus .stop::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 4px solid #0a6c3f; background: #fff; flex: none; z-index: 1; }
+  .bus .stop.done::before { background: #0a6c3f; }
+  .bus .stop.here::before { background: #ffcc00; border-color: #10151c; }
+  .bus .stop span { color: #6b7380; font-weight: 400; font-size: 14px; margin-inline-start: auto; }
+  .bus .route::before { content: ""; position: absolute; right: 37px; top: 30px; bottom: 26px; width: 6px; background: #0a6c3f; border-radius: 3px; }
+  .bus .go { margin: 10px 16px; background: #ffcc00; color: #10151c; font: 900 19px "Heebo"; text-align: center; padding: 15px; border-radius: 14px; }
+  .bus .q { display: flex; flex-direction: column; }
+  .bus .line { display: flex; align-items: center; gap: 4px; padding: 12px 16px; }
+  .bus .line i { flex: 1; height: 6px; background: #0a6c3f; border-radius: 3px; position: relative; }
+  .bus .line i.todo { background: #d7dde4; }
+  .bus .sheet { padding: 4px 10px; }
+  .bus .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 10px 12px; }
+  .bus .ans div { background: #eef1f4; border-radius: 12px; text-align: center; padding: 13px 0; font: 800 18px "Heebo"; }
+  .bus .ans .ok { background: #0a6c3f; color: #fff; }
+  .bus .ans .no { background: #d63b2f; color: #fff; }
+
+  /* ---------- C. Road signs ---------- */
+  .road { font-family: "Assistant"; background: #e9ecea; color: #0d1f17; }
+  .road .head { padding: 18px 16px 8px; font: 800 22px "Assistant"; }
+  .road .sign { margin: 8px 14px; background: #00693e; color: #fff; border-radius: 12px; padding: 12px 14px; border: 3px solid #fff; outline: 2px solid #00693e; display: flex; align-items: center; gap: 12px; }
+  .road .sign svg { flex: none; }
+  .road .sign b { font: 800 20px "Assistant"; display: block; line-height: 1.1; }
+  .road .sign small { font-size: 14px; opacity: .9; }
+  .road .sign.blue { background: #1f4fa3; outline-color: #1f4fa3; }
+  .road .sign.brown { background: #7a4a24; outline-color: #7a4a24; }
+  .road .km { margin: 10px 14px; display: flex; justify-content: space-between; font-weight: 800; }
+  .road .km i { font-style: normal; background: #fff; border: 2px solid #0d1f17; border-radius: 6px; padding: 0 8px; }
+  .road .q { display: flex; flex-direction: column; }
+  .road .qbar { background: #00693e; color: #fff; padding: 12px 14px; font: 800 17px "Assistant"; display: flex; justify-content: space-between; }
+  .road .sheet { margin: 10px; background: #fff; border-radius: 8px; padding: 4px; }
+  .road .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 0 10px; }
+  .road .ans div { background: #fff; border: 3px solid #0d1f17; border-radius: 8px; text-align: center; padding: 10px 0; font: 800 18px "Assistant"; }
+  .road .ans .ok { background: #00693e; color: #fff; border-color: #00693e; }
+  .road .ans .no { background: #d4202a; color: #fff; border-color: #d4202a; }
+
+  /* ---------- D. Shuk signs ---------- */
+  .shuk { font-family: "Heebo"; background: #ffe500; color: #121212; }
+  .shuk .head { padding: 18px 16px 4px; font: 400 40px/1 "Karantina"; }
+  .shuk .tag { margin: 10px 14px; background: #ff6a13; border-radius: 6px; padding: 12px 14px; transform: rotate(-1.2deg); display: flex; justify-content: space-between; align-items: center; }
+  .shuk .tag:nth-child(odd) { transform: rotate(1deg); background: #fff; }
+  .shuk .tag b { font: 400 30px/1 "Karantina"; }
+  .shuk .tag span { font: 400 44px/1 "Secular One"; }
+  .shuk .go { margin: 14px; background: #121212; color: #ffe500; text-align: center; padding: 14px; font: 400 34px/1 "Karantina"; border-radius: 6px; }
+  .shuk .q { display: flex; flex-direction: column; }
+  .shuk .qh { display: flex; justify-content: space-between; padding: 12px 14px 0; font: 400 28px/1 "Karantina"; }
+  .shuk .sheet { margin: 10px; background: #fff; padding: 4px; border-radius: 4px; transform: rotate(-.5deg); }
+  .shuk .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 0 12px; }
+  .shuk .ans div { background: #fff; text-align: center; padding: 6px 0; font: 400 30px/1.2 "Secular One"; border-radius: 4px; }
+  .shuk .ans .ok { background: #1fae4b; color: #fff; }
+  .shuk .ans .no { background: #ff6a13; }
+
+  /* ---------- E. Graph notebook ---------- */
+  .nb { font-family: "Varela Round"; color: #1b3fa0; background-color: #fbfcff; background-image: linear-gradient(#cfdaf3 1px, transparent 1px), linear-gradient(90deg, #cfdaf3 1px, transparent 1px); background-size: 20px 20px; }
+  .nb .cover { background: #1b3fa0; color: #fff; padding: 16px; }
+  .nb .cover b { font-size: 22px; display: block; }
+  .nb .cover small { opacity: .8; }
+  .nb .grid { margin: 16px; display: grid; grid-template-columns: repeat(10, 20px); gap: 0; }
+  .nb .grid i { width: 20px; height: 20px; }
+  .nb .grid i.on { background: #1b3fa0; }
+  .nb .grid i.miss { background: #e0463a; }
+  .nb .item { margin: 0 16px; padding: 12px 0; border-bottom: 2px solid #1b3fa0; display: flex; justify-content: space-between; font-size: 17px; }
+  .nb .go { margin: 16px; background: #1b3fa0; color: #fff; text-align: center; padding: 14px; border-radius: 12px; font-size: 18px; }
+  .nb .q { display: flex; flex-direction: column; }
+  .nb .qh { background: #1b3fa0; color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; }
+  .nb .sheet { margin: 10px; background: #fff; border: 2px solid #1b3fa0; border-radius: 10px; padding: 4px; }
+  .nb .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 0 10px; }
+  .nb .ans div { border: 2px solid #1b3fa0; background: #fff; border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center; font-size: 20px; }
+  .nb .ans .ok { background: #1b3fa0; color: #fff; }
+  .nb .ans .no { background: #e0463a; border-color: #e0463a; color: #fff; }
+
+  /* ---------- F. Midnight & brass ---------- */
+  .mid { font-family: "Heebo"; background: #111318; color: #ecebe6; }
+  .mid .head { padding: 22px 18px 6px; }
+  .mid .head small { color: #9c9a92; }
+  .mid .head h2 { margin: 2px 0 0; font: 800 26px "Heebo"; letter-spacing: -.02em; }
+  .mid .score { margin: 14px 16px; padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #1c2029, #161921); box-shadow: 0 10px 24px -14px #000; }
+  .mid .score small { color: #9c9a92; }
+  .mid .score b { display: block; font: 800 40px/1.1 "Heebo"; color: #d9b36c; }
+  .mid .bars { display: flex; gap: 3px; align-items: end; height: 34px; margin-top: 8px; }
+  .mid .bars i { flex: 1; background: #3a3f4b; border-radius: 2px; }
+  .mid .bars i.hi { background: #d9b36c; }
+  .mid .go { margin: 6px 16px; background: #d9b36c; color: #111318; border-radius: 14px; padding: 15px; text-align: center; font: 800 18px "Heebo"; }
+  .mid .rowm { margin: 0 16px; padding: 14px 2px; border-bottom: 1px solid #262a33; display: flex; justify-content: space-between; }
+  .mid .rowm em { font-style: normal; color: #e08a6c; }
+  .mid .q { display: flex; flex-direction: column; }
+  .mid .prog { height: 3px; background: #262a33; margin: 14px 16px 0; }
+  .mid .prog i { display: block; height: 100%; width: 35%; background: #d9b36c; }
+  .mid .qh { padding: 10px 16px; color: #9c9a92; font-size: 14px; display: flex; justify-content: space-between; }
+  .mid .sheet { margin: 0 10px; border-radius: 12px; overflow: hidden; }
+  .mid .sheet img { filter: invert(.9) hue-rotate(180deg); }
+  .mid .ans { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 12px 10px; }
+  .mid .ans div { background: #1c2029; border-radius: 12px; text-align: center; padding: 13px 0; font: 700 18px "Heebo"; }
+  .mid .ans .ok { background: #2c6e50; }
+  .mid .ans .no { background: #8a3b2c; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>איזה עיצוב הכי מתאים לכם?</h1>
+  <p>שישה כיוונים. בכל אחד: מסך הבית ומסך של שאלה (שאלה אמיתית מסתיו 2025, אחרי תשובה שגויה). גללו הצידה בטלפון כדי לראות את שני המסכים.</p>
+</div>
+
+<section class="look">
+  <header><b>א · העיר הלבנה</b><span>באוהאוס תל־אביבי: טיח לבן, מסגרת כחול־ים, חלונות סרט שמתמלאים לפי ההתקדמות</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr wc">
+      <div class="bar"><small>בוקר טוב, אור</small><h2>היום: 14 מתוך 20</h2>
+        <div class="windows"><i class="on"></i><i class="on"></i><i class="miss"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="miss"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="miss"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="body">
+        <div class="go">תרגול מהיר · 10 שאלות</div>
+        <div class="rowc">חזרה על טעויות <em>7 היום</em></div>
+        <div class="rowc">פרק בזמן <span>20 דק׳</span></div>
+        <div class="rowc">מבחן מלא <span>אומדן אחרון 612</span></div>
+        <div class="rowc">מטלת כתיבה <span>30 דק׳</span></div>
+        <div class="rowc">השוואה עם דניאל <span>›</span></div>
+      </div></div></div>
+    <div class="phone"><div class="scr wc"><div class="q">
+      <div class="windows" style="background:#d6dde3"><i class="on"></i><i class="on"></i><i class="miss"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>(1)</div><div class="no">(2)</div><div>(3)</div><div class="ok">(4)</div></div>
+      <div class="go" style="background:#16324a;color:#f3f4f1;border-radius:999px;padding:14px;text-align:center;font:700 17px Rubik">הבאה</div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>ב · קו אוטובוס</b><span>שילוט תחבורה ציבורית: כל סשן הוא מסלול, והתחנות נדלקות כשעונים</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr bus">
+      <div class="top"><span class="num">10</span><div><b>תרגול מהיר</b><small>אנלוגיות · הבנה והסקה</small></div></div>
+      <div class="route">
+        <div class="stop done">חזרה על טעויות <span>7 שאלות</span></div>
+        <div class="stop here">תרגול מהיר <span>10 שאלות</span></div>
+        <div class="stop">פרק בזמן <span>20 דק׳</span></div>
+        <div class="stop">מבחן מלא <span>80 דק׳</span></div>
+        <div class="stop">מטלת כתיבה <span>30 דק׳</span></div>
+        <div class="stop">יעד: אביב 2027 <span>4 חודשים</span></div>
+      </div>
+      <div class="go">יוצאים לדרך</div></div></div>
+    <div class="phone"><div class="scr bus"><div class="q">
+      <div class="top"><span class="num">4</span><div><b>שאלה 4 מתוך 10</b><small>סתיו 2025 · מילולית</small></div></div>
+      <div class="line"><i></i><i></i><i></i><i></i><i class="todo"></i><i class="todo"></i><i class="todo"></i><i class="todo"></i><i class="todo"></i><i class="todo"></i></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>(1)</div><div class="no">(2)</div><div>(3)</div><div class="ok">(4)</div></div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>ג · שלטי דרכים</b><span>ירוק של שלטי כביש, אותיות לבנות גדולות, כל אפשרות היא שלט הכוונה</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr road">
+      <div class="head">לאן נוסעים היום?</div>
+      <div class="sign"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M26 15H6m8-8-8 8 8 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>תרגול מהיר</b><small>10 שאלות · 8 דק׳</small></div></div>
+      <div class="sign blue"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 26V6m-8 8 8-8 8 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>חזרה על טעויות</b><small>7 מחכות לך היום</small></div></div>
+      <div class="sign"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 15h20m-8-8 8 8-8 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>פרק בזמן</b><small>20 דק׳</small></div></div>
+      <div class="sign brown"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 4v20m-8-8 8 8 8-8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>מבחן מלא</b><small>אומדן אחרון 612</small></div></div>
+      <div class="km"><span>עד הבחינה</span><i>118 ימים</i></div></div></div>
+    <div class="phone"><div class="scr road"><div class="q">
+      <div class="qbar"><span>שאלה 4 / 10</span><span>סתיו 2025</span></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>(1)</div><div class="no">(2)</div><div>(3)</div><div class="ok">(4)</div></div>
+      <div class="sign" style="margin-top:14px"><div><b>התשובה הנכונה: (4)</b><small>השאלה נוספה לחזרה על טעויות</small></div></div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>ד · שלטי שוק</b><span>כרטונים זוהרים וטוש שחור עבה, כמו בכרמל ובמחנה יהודה</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr shuk">
+      <div class="head">מה לוקחים היום?</div>
+      <div class="tag"><b>תרגול מהיר</b><span>10</span></div>
+      <div class="tag"><b>טעויות לחזרה</b><span>7</span></div>
+      <div class="tag"><b>פרק בזמן</b><span>20′</span></div>
+      <div class="tag"><b>אומדן אחרון</b><span>612</span></div>
+      <div class="go">יאללה, מתחילים!</div></div></div>
+    <div class="phone"><div class="scr shuk"><div class="q">
+      <div class="qh"><span>שאלה 4 מתוך 10</span><span>סתיו 2025</span></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>1</div><div class="no">2</div><div>3</div><div class="ok">4</div></div>
+      <div class="go">הבאה ←</div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>ה · מחברת משבצות</b><span>מחברת חשבון כחולה, כל שאלה שנענתה ממלאת משבצת</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr nb">
+      <div class="cover"><b>המחברת של אור</b><small>14 משבצות היום · 7 טעויות לחזרה</small></div>
+      <div class="grid"><i class="on"></i><i class="on"></i><i class="miss"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="miss"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="miss"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="go">תרגול מהיר · 10 שאלות</div>
+      <div class="item"><span>חזרה על טעויות</span><span>7</span></div>
+      <div class="item"><span>פרק בזמן</span><span>20 דק׳</span></div>
+      <div class="item"><span>מבחן מלא</span><span>612</span></div></div></div>
+    <div class="phone"><div class="scr nb"><div class="q">
+      <div class="qh"><span>שאלה 4 מתוך 10</span><span>סתיו 2025</span></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>1</div><div class="no">2</div><div>3</div><div class="ok">4</div></div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="look">
+  <header><b>ו · חצות ופליז</b><span>כהה ומלוטש, מספרים בצבע פליז, גרף קטן של הציונים</span></header>
+  <div class="phones">
+    <div class="phone"><div class="scr mid">
+      <div class="head"><small>ערב טוב, אור</small><h2>נשארו 118 ימים</h2></div>
+      <div class="score"><small>אומדן ציון אחרון</small><b>612</b>
+        <div class="bars"><i style="height:40%"></i><i style="height:52%"></i><i style="height:48%"></i><i style="height:63%"></i><i style="height:70%"></i><i class="hi" style="height:82%"></i></div></div>
+      <div class="go">תרגול מהיר · 10 שאלות</div>
+      <div class="rowm"><span>חזרה על טעויות</span><em>7 היום</em></div>
+      <div class="rowm"><span>פרק בזמן</span><span>20 דק׳</span></div>
+      <div class="rowm"><span>השוואה עם דניאל</span><span>›</span></div></div></div>
+    <div class="phone"><div class="scr mid"><div class="q">
+      <div class="prog"><i></i></div>
+      <div class="qh"><span>שאלה 4 מתוך 10</span><span>סתיו 2025</span></div>
+      <div class="sheet"><img class="qimg" src="../img/autumn_2025_verbal1_q01.webp" alt=""></div>
+      <div class="ans"><div>(1)</div><div class="no">(2)</div><div>(3)</div><div class="ok">(4)</div></div>
+    </div></div></div>
+  </div>
+</section>
+<p class="intro note">הנתונים במסכים (שמות, ציונים, ימים) הם לדוגמה בלבד.</p>
+</body>
+</html>
