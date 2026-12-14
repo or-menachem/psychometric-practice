@@ -6,7 +6,7 @@ const SUPABASE_KEY = "sb_publishable_J-QI-00_HvK-B1WdsJUg7g_XHwRbqDV";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 
 const $app = document.getElementById("app");
-const $who = document.getElementById("who");
+const $tabbar = document.getElementById("tabbar");
 const $zoom = document.getElementById("zoom");
 
 const CH_NAME = { verbal1: "חשיבה מילולית – פרק ראשון", verbal2: "חשיבה מילולית – פרק שני", quant1: "חשיבה כמותית – פרק ראשון", quant2: "חשיבה כמותית – פרק שני" };
@@ -30,9 +30,20 @@ const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
 const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
 
-function setWho() {
-  $who.innerHTML = profile ? `${esc(profile.name)} · <a href="#/pick">החלפה</a>` : "";
+const FOCUS = new Set(["/run", "/write", "/pick"]);
+function setChrome(path) {
+  document.body.classList.toggle("focus", FOCUS.has(path));
+  $tabbar.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.tab === path || (path === "/" && a.dataset.tab === "/")));
 }
+async function refreshDueDot() {
+  if (!profile) return;
+  const n = await dueCount();
+  const d = document.getElementById("duedot");
+  d.hidden = !n; d.textContent = n;
+}
+const TYPE_COLOR = { analogies: "var(--c-verbal)", sentence_completion: "var(--c-verbal)", understanding: "var(--c-verbal)", reading: "var(--c-reading)", problems: "var(--c-quant)", graph: "var(--c-graph)", table: "var(--c-table)" };
+const TYPE_NOTE = { analogies: "זוגות מילים", sentence_completion: "השלמת משפטים", understanding: "משפטים וטיעונים", reading: "קטעי קריאה", problems: "אלגברה, גאומטריה ועוד", graph: "קריאת תרשימים", table: "קריאת טבלאות" };
+const DAYS = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
 
 // ---------- data ----------
 async function loadManifest() {
@@ -87,17 +98,17 @@ window.addEventListener("hashchange", render);
 
 async function render() {
   stopTimer();
-  setWho();
   const h = location.hash.slice(1) || "/";
   if (!profile && h !== "/pick") return go("/pick");
   const [path, query] = h.split("?");
+  setChrome(routes[path] ? path : "/");
   const params = new URLSearchParams(query || "");
   const view = routes[path] || routes["/"];
   try {
     await view(params);
   } catch (e) {
     console.error(e);
-    $app.innerHTML = `<div class="card">משהו השתבש: ${esc(e.message)}<br><a href="#/">חזרה לדף הבית</a></div>`;
+    $app.innerHTML = `<div class="err">משהו השתבש: ${esc(e.message)}</div><a class="btn ghost" href="#/">חזרה לדף הבית</a>`;
   }
   window.scrollTo(0, 0);
 }
@@ -105,11 +116,13 @@ async function render() {
 routes["/pick"] = async () => {
   const { data: people } = await sb.from("profiles").select("id,name").order("created_at");
   $app.innerHTML = `
-    <h1>מי מתרגל?</h1>
-    <div class="list">${(people || []).map((p) => `<button class="item" data-id="${p.id}" data-name="${esc(p.name)}"><b>${esc(p.name)}</b><span class="muted">›</span></button>`).join("")}</div>
-    <h2>שם חדש</h2>
-    <div class="row"><input type="text" id="newname" maxlength="30" placeholder="השם שלך"><button class="primary" id="add">הוספה</button></div>
-    <p class="muted small">אין סיסמה. כל אחד בוחר את השם שלו, וההתקדמות נשמרת אונליין.</p>`;
+    <h1>מי <em>מתרגל?</em></h1>
+    <p class="sub">בוחרים שם, וההתקדמות נשמרת אונליין. אין סיסמה.</p>
+    <div class="list">${(people || []).map((p) => `<button class="item" data-id="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}<span class="tag">‹</span></button>`).join("")}</div>
+    <div class="label">שם חדש</div>
+    <input type="text" id="newname" maxlength="30" placeholder="השם שלך">
+    <div style="height:12px"></div>
+    <button class="primary" id="add">יוצאים לדרך</button>`;
   $app.querySelectorAll("button.item").forEach((b) => b.onclick = () => {
     profile = { id: b.dataset.id, name: b.dataset.name };
     localStorage.setItem("profile", JSON.stringify(profile));
@@ -128,32 +141,55 @@ routes["/pick"] = async () => {
 
 function alertBox(msg) {
   const d = document.createElement("div");
-  d.className = "card feedback bad";
+  d.className = "err";
   d.textContent = msg;
   $app.prepend(d);
 }
 
 routes["/"] = async () => {
-  $app.innerHTML = `<p class="muted center">טוען…</p>`;
-  const [due, stats] = await Promise.all([dueCount(), myStats(profile.id)]);
+  $app.innerHTML = `<p class="loading">טוען…</p>`;
+  const [due, st] = await Promise.all([dueCount(), myStats(profile.id)]);
+  const d = document.getElementById("duedot"); d.hidden = !due; d.textContent = due;
+  const now = new Date();
+  const sunday = new Date(now); sunday.setDate(now.getDate() - now.getDay());
+  const week = DAYS.map((name, i) => {
+    const day = new Date(sunday); day.setDate(sunday.getDate() + i);
+    const key = day.toLocaleDateString("en-CA");
+    return `<div class="${st.days.has(key) ? "done" : ""} ${i === now.getDay() ? "today" : ""}"><i></i>${name}</div>`;
+  }).join("");
+  const area = drillPrefs.area === "quant" ? "כמותית" : "מילולית";
+  const lastLine = st.lastDay ? `אחרון: ${new Date(st.lastDay).toLocaleDateString("he-IL", { day: "numeric", month: "long" })} · ${st.lastDayCount} שאלות` : "עוד לא תרגלת. 10 שאלות לוקחות בערך 10 דקות.";
   $app.innerHTML = `
-    <h1>שלום ${esc(profile.name)}</h1>
-    <div class="stats">
-      <div><b>${stats.total}</b><span>שאלות נענו</span></div>
-      <div><b>${pct(stats.vc, stats.vt)}</b><span>הצלחה במילולית</span></div>
-      <div><b>${pct(stats.qc, stats.qt)}</b><span>הצלחה בכמותית</span></div>
+    <h1>שלום, <em>${esc(profile.name)}</em></h1>
+    <p class="sub">${st.weekDays ? `תרגלת ${st.weekDays === 1 ? "יום אחד" : st.weekDays + " ימים"} השבוע` : "השבוע עוד לא תרגלת"}</p>
+    <div class="week">${week}</div>
+    <button class="primary" id="quick">תרגול מהיר · 10 שאלות ${area}</button>
+    <div class="under">${lastLine}</div>
+    <a class="btn ghost" href="#/drill">＋ בחירת סוג שאלה ונושא</a>
+
+    <div class="label">מצבי תרגול<span>גוללים הצידה</span></div>
+    <div class="rail">
+      <a class="mode" href="#/chapter" style="--c:var(--c-verbal);--c2:var(--c-quant)"><div class="dash"><i></i><i></i><i class="alt"></i><i class="alt"></i></div><b>פרק בזמן</b><span>פרק אחד · 20 דקות</span></a>
+      <a class="mode" href="#/exam" style="--c:var(--c-verbal);--c2:var(--c-quant)"><div class="dash"><i></i><i></i><i></i><i class="alt"></i><i class="alt"></i><i class="alt"></i></div><b>מבחן מלא</b><span>4 פרקים · 80 דקות · אומדן ציון</span></a>
+      <a class="mode" href="#/writing" style="--c:var(--c-writing)"><div class="dash"><i></i><i></i><i></i></div><b>מטלת כתיבה</b><span>30 דקות · חיבורים לדוגמה</span></a>
     </div>
-    <h2>תרגול</h2>
-    <div class="tiles">
-      <a class="tile accent wide" href="#/drill"><b>תרגול לפי סוג שאלה</b><span>שאלות מכל 20 המבחנים, עם סינון לפי שנה, סוג ונושא</span></a>
-      <a class="tile" href="#/review"><b>חזרה על טעויות${due ? `<span class="badge">${due}</span>` : ""}</b><span>${due ? "שאלות שמחכות לך היום" : "אין שאלות לחזרה היום"}</span></a>
-      <a class="tile" href="#/chapter"><b>פרק בזמן</b><span>פרק אחד, 20 דקות</span></a>
-      <a class="tile" href="#/exam"><b>מבחן מלא</b><span>4 פרקים בזמן, עם אומדן ציון</span></a>
-      <a class="tile" href="#/writing"><b>מטלת כתיבה</b><span>30 דקות וחיבורים לדוגמה</span></a>
-      <a class="tile wide" href="#/compare"><b>השוואה</b><span>ההתקדמות שלכם זה לצד זה</span></a>
-    </div>
-    ${stats.lastExam ? `<h2>מבחן מלא אחרון</h2><div class="card">${esc(examName(stats.lastExam.exam))} · כללי (רב-תחומי) ${stats.lastExam.general_low}–${stats.lastExam.general_high} · מילולי ${stats.lastExam.verbal} · כמותי ${stats.lastExam.quant}</div>` : ""}
-  `;
+
+    <div style="height:18px"></div>
+    <a class="panel go ${due ? "red" : ""}" href="#/review">
+      <div class="k">חזרה על טעויות</div>
+      <div class="v">${due ? `<span class="num">${due}</span> שאלות מחכות היום` : "אין שאלות לחזרה היום"}</div>
+      <div class="d">שאלה שטעית בה חוזרת עד שעונים עליה נכון פעמיים</div>
+    </a>
+    ${st.lastExam ? `<a class="panel go" href="#/me">
+      <div class="k">מבחן מלא אחרון · ${esc(examName(st.lastExam.exam))}</div>
+      <div class="v"><span class="num">${st.lastExam.general_low}–${st.lastExam.general_high}</span> אומדן רב־תחומי</div>
+      <div class="d">מילולי ${st.lastExam.verbal} · כמותי ${st.lastExam.quant}</div>
+    </a>` : `<a class="panel go" href="#/exam">
+      <div class="k">אומדן ציון</div>
+      <div class="v">עוד אין אומדן</div>
+      <div class="d">מבחן מלא אחד נותן אומדן לפי טבלאות החוברת</div>
+    </a>`}`;
+  $app.querySelector("#quick").onclick = () => { drillPrefs.count = 10; startDrill(); };
 };
 
 async function myStats(pid) {
@@ -164,13 +200,26 @@ async function myStats(pid) {
     all.push(...data);
     if (data.length < 1000) break;
   }
-  const s = { total: all.length, vc: 0, vt: 0, qc: 0, qt: 0, week: 0, lastExam: null, bestExam: null, exams: 0 };
+  const s = { total: all.length, correct: 0, vc: 0, vt: 0, qc: 0, qt: 0, week: 0, lastExam: null, bestExam: null, exams: 0, days: new Set(), byType: {}, lastDay: null, lastDayCount: 0, weekDays: 0 };
   const weekAgo = Date.now() - 7 * 864e5;
+  const now = new Date();
+  const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).getTime();
+  const perDay = {};
   for (const a of all) {
     const v = a.qid.includes("_verbal");
+    if (a.correct) s.correct++;
     if (v) { s.vt++; if (a.correct) s.vc++; } else { s.qt++; if (a.correct) s.qc++; }
-    if (new Date(a.created_at).getTime() > weekAgo) s.week++;
+    const t = new Date(a.created_at);
+    if (t.getTime() > weekAgo) s.week++;
+    const key = t.toLocaleDateString("en-CA");
+    perDay[key] = (perDay[key] || 0) + 1;
+    if (t.getTime() >= sunday) s.days.add(key);
+    const type = QBY[a.qid]?.t;
+    if (type) { s.byType[type] ??= { c: 0, t: 0 }; s.byType[type].t++; if (a.correct) s.byType[type].c++; }
   }
+  s.weekDays = s.days.size;
+  const keys = Object.keys(perDay).sort();
+  if (keys.length) { s.lastDay = keys[keys.length - 1]; s.lastDayCount = perDay[s.lastDay]; }
   const { data: res } = await sb.from("results").select("*").eq("profile_id", pid).eq("kind", "full").order("created_at", { ascending: false });
   if (res?.length) {
     s.lastExam = res[0];
@@ -179,6 +228,32 @@ async function myStats(pid) {
   }
   return s;
 }
+
+// ----- me -----
+routes["/me"] = async () => {
+  $app.innerHTML = `<p class="loading">טוען…</p>`;
+  const st = await myStats(profile.id);
+  const order = ["analogies", "sentence_completion", "understanding", "reading", "problems", "graph", "table"];
+  const rows = order.filter((t) => st.byType[t] || t !== "sentence_completion").map((t) => {
+    const v = st.byType[t] || { c: 0, t: 0 };
+    const p = v.t ? Math.round((100 * v.c) / v.t) : 0;
+    return `<div class="skill" style="--c:${TYPE_COLOR[t]}">
+      <div class="top"><b>${M.types[t]}</b><span>${TYPE_NOTE[t]}</span><span class="pc">${v.t ? p + "%" : "–"}</span></div>
+      <div class="bar"><i style="width:${p}%"></i></div>
+      <div class="note">${v.t ? `${v.c} נכונות מתוך ${v.t}` : "עוד לא תרגלת את הסוג הזה"}</div>
+    </div>`;
+  }).join("");
+  $app.innerHTML = `
+    <h1>${esc(profile.name)}, <em>${st.total ? Math.round((100 * st.correct) / st.total) + "%" : "מתחיל"}</em></h1>
+    <p class="sub">${st.total ? "אחוז תשובות נכונות בסך הכול" : "ההתקדמות תופיע כאן אחרי התרגול הראשון"}</p>
+    <div class="hero">
+      <div><div class="cap">שאלות שנענו</div><div class="big">${st.total}</div>
+        <p class="muted" style="margin:10px 0 0">${st.week} השבוע${st.bestExam ? ` · אומדן הכי טוב ${st.bestExam.general_low}–${st.bestExam.general_high}` : ""}</p></div>
+      <div class="side"><a href="#/review">טעויות</a><a href="#/pick">החלפה</a></div>
+    </div>
+    <div class="label">לפי סוג שאלה</div>
+    ${rows}`;
+};
 
 // ----- drill setup -----
 const drillPrefs = JSON.parse(localStorage.getItem("drillPrefs") || '{"area":"verbal","types":[],"topics":[],"years":[],"count":10,"fresh":true}');
@@ -191,28 +266,27 @@ routes["/drill"] = async () => {
   const draw = () => {
     const types = p.area === "verbal" ? verbalTypes : quantTypes;
     $app.innerHTML = `
-      <h1>תרגול לפי סוג שאלה</h1>
-      <div class="card">
-        <div class="chips" id="area">
-          <span class="chip ${p.area === "verbal" ? "on" : ""}" data-v="verbal">חשיבה מילולית</span>
-          <span class="chip ${p.area === "quant" ? "on" : ""}" data-v="quant">חשיבה כמותית</span>
-        </div>
+      <h1>תרגול</h1>
+      <p class="sub">שאלות מכל 20 המבחנים, בערבוב.</p>
+      <div class="seg" id="area">
+        <span class="${p.area === "verbal" ? "on" : ""}" data-v="verbal">מילולית</span>
+        <span class="${p.area === "quant" ? "on" : ""}" data-v="quant">כמותית</span>
       </div>
-      <h2>סוג שאלה <span class="muted small">(בלי בחירה = הכול)</span></h2>
+      <div class="label">סוג שאלה<span>בלי בחירה = הכול</span></div>
       <div class="chips" id="types">${types.map((t) => `<span class="chip ${p.types.includes(t) ? "on" : ""}" data-v="${t}">${M.types[t]}</span>`).join("")}</div>
-      ${p.area === "quant" ? `<h2>נושא <span class="muted small">(לשאלות ובעיות)</span></h2>
+      ${p.area === "quant" ? `<div class="label">נושא<span>לשאלות ובעיות</span></div>
       <div class="chips" id="topics">${Object.entries(M.topics).map(([k, v]) => `<span class="chip ${p.topics.includes(k) ? "on" : ""}" data-v="${k}">${v}</span>`).join("")}</div>
-      <p class="muted small">התיוג לפי נושא נעשה אוטומטית ועלול לטעות פה ושם. השאלות עצמן לא שונו.</p>` : ""}
-      <h2>שנים</h2>
+      <p class="muted small" style="margin-top:10px">התיוג לפי נושא אוטומטי ועלול לטעות פה ושם. השאלות עצמן לא שונו.</p>` : ""}
+      <div class="label">שנים</div>
       <div class="chips" id="years">${years.map((y) => `<span class="chip ${p.years.includes(y) ? "on" : ""}" data-v="${y}">${y}</span>`).join("")}</div>
-      <h2>כמה שאלות</h2>
-      <div class="chips" id="count">${[10, 20, 30].map((n) => `<span class="chip ${p.count === n ? "on" : ""}" data-v="${n}">${n}</span>`).join("")}</div>
-      <div class="card" style="margin-top:14px"><label class="row"><input type="checkbox" id="fresh" ${p.fresh ? "checked" : ""}> קודם שאלות שעוד לא עניתי עליהן</label></div>
-      <p class="muted small" id="avail"></p>
-      <button class="primary block" id="start">התחלה</button>`;
+      <div class="label">כמה שאלות</div>
+      <div class="seg" id="count">${[10, 20, 30].map((n) => `<span class="${p.count === n ? "on" : ""}" data-v="${n}">${n}</span>`).join("")}</div>
+      <label class="check"><input type="checkbox" id="fresh" ${p.fresh ? "checked" : ""}> קודם שאלות שעוד לא עניתי עליהן</label>
+      <p class="avail" id="avail"></p>
+      <button class="primary" id="start">התחלה</button>`;
     const pool = drillPool();
     $app.querySelector("#avail").textContent = `${pool.length} שאלות מתאימות`;
-    const toggle = (id, key, single) => $app.querySelectorAll(`#${id} .chip`).forEach((c) => c.onclick = () => {
+    const toggle = (id, key, single) => $app.querySelectorAll(`#${id} .chip, #${id} span[data-v]`).forEach((c) => c.onclick = () => {
       const v = c.dataset.v;
       if (single) p[key] = key === "count" ? Number(v) : v;
       else p[key] = p[key].includes(v) ? p[key].filter((x) => x !== v) : [...p[key], v];
@@ -262,14 +336,16 @@ routes["/review"] = async () => {
   const { data } = await sb.from("review").select("qid,due,streak").eq("profile_id", profile.id).order("due");
   const due = (data || []).filter((r) => r.due <= today() && QBY[r.qid]);
   const later = (data || []).filter((r) => r.due > today());
+  const d = document.getElementById("duedot"); d.hidden = !due.length; d.textContent = due.length;
   $app.innerHTML = `
-    <h1>חזרה על טעויות</h1>
-    <div class="card">
-      <div class="big">${due.length}</div>
-      <div class="muted">שאלות לחזרה היום · ${later.length} נוספות בימים הקרובים</div>
-      <p class="small muted">כל שאלה שטעיתם בה חוזרת למחרת. כשעונים עליה נכון היא חוזרת שוב אחרי 3 ימים, ואחרי שתי תשובות נכונות היא יוצאת מהרשימה.</p>
+    <h1>חזרה על <em>טעויות</em></h1>
+    <p class="sub">שאלה שטעית בה חוזרת למחרת. תשובה נכונה מחזירה אותה אחרי 3 ימים, ואחרי שתי תשובות נכונות היא יוצאת מהרשימה.</p>
+    <div class="score">
+      <div class="k">לחזרה היום</div>
+      <div class="big ${due.length ? "" : "cream"}" style="${due.length ? "color:var(--c-review)" : ""}">${due.length}</div>
+      <div class="d">${later.length} נוספות בימים הקרובים</div>
     </div>
-    ${due.length ? `<button class="primary block" id="go">התחלת חזרה</button>` : ""}`;
+    ${due.length ? `<button class="primary" id="go">התחלת חזרה</button>` : `<a class="btn ghost" href="#/drill">אין מה לחזור היום. לתרגול רגיל</a>`}`;
   if (due.length) $app.querySelector("#go").onclick = () => {
     const ids = shuffle(due.map((r) => r.qid)).slice(0, 30);
     session = { mode: "review", ids, idx: 0, answers: {}, instant: true };
@@ -280,12 +356,12 @@ routes["/review"] = async () => {
 // ----- chapter / exam setup -----
 routes["/chapter"] = async () => {
   $app.innerHTML = `
-    <h1>פרק בזמן</h1>
-    <p class="muted">${CH_MINUTES} דקות לפרק, כמו בבחינה. התשובות הנכונות מופיעות בסוף.</p>
-    <h2>מבחן</h2>
+    <h1>פרק <em>בזמן</em></h1>
+    <p class="sub">${CH_MINUTES} דקות לפרק, כמו בבחינה. התשובות הנכונות מופיעות בסוף.</p>
+    <div class="label">מבחן</div>
     <select id="exam">${M.exams.map((e) => `<option value="${e.id}">${e.name}</option>`).join("")}</select>
-    <h2>פרק</h2>
-    <div class="list">${CH_ORDER.map((c) => `<button class="item" data-c="${c}"><b>${CH_NAME[c]}</b><span class="muted">${c.startsWith("verbal") ? 23 : 20} שאלות ›</span></button>`).join("")}</div>`;
+    <div class="label">פרק</div>
+    <div class="list">${CH_ORDER.map((c) => `<button class="item" data-c="${c}">${CH_NAME[c]}<span class="tag">${c.startsWith("verbal") ? 23 : 20} שאלות ‹</span></button>`).join("")}</div>`;
   $app.querySelectorAll("button.item").forEach((b) => b.onclick = () => {
     const exam = $app.querySelector("#exam").value;
     startTimed("chapter", exam, [b.dataset.c]);
@@ -296,9 +372,9 @@ routes["/exam"] = async () => {
   const { data: done } = await sb.from("results").select("exam").eq("profile_id", profile.id).eq("kind", "full");
   const doneSet = new Set((done || []).map((r) => r.exam));
   $app.innerHTML = `
-    <h1>מבחן מלא</h1>
-    <p class="muted">4 פרקים ברצף, ${CH_MINUTES} דקות לכל פרק (80 דקות). בסוף תקבלו אומדן ציון לפי טבלאות המרכז הארצי מאותה חוברת. מטלת הכתיבה נמצאת בנפרד.</p>
-    <div class="list">${M.exams.map((e) => `<button class="item" data-e="${e.id}"><b>${e.name}</b><span class="muted">${doneSet.has(e.id) ? "בוצע ✓" : "›"}</span></button>`).join("")}</div>`;
+    <h1>מבחן <em>מלא</em></h1>
+    <p class="sub">4 פרקים ברצף, ${CH_MINUTES} דקות לכל פרק. בסוף מקבלים אומדן ציון לפי טבלאות המרכז הארצי מאותה חוברת. מטלת הכתיבה בנפרד.</p>
+    <div class="list">${M.exams.map((e) => `<button class="item" data-e="${e.id}">${e.name}<span class="tag ${doneSet.has(e.id) ? "ok" : ""}">${doneSet.has(e.id) ? "בוצע" : "80 דק׳ ‹"}</span></button>`).join("")}</div>`;
   $app.querySelectorAll("button.item").forEach((b) => b.onclick = () => startTimed("exam", b.dataset.e, CH_ORDER));
 };
 
@@ -332,30 +408,47 @@ function drawQuestion() {
   const group = q.g ? M.groups[q.g] : null;
   const prevSameGroup = s.idx > b.start && QBY[s.ids[s.idx - 1]].g === q.g;
   const showFeedback = s.instant && ans !== undefined;
-  const label = s.mode === "drill" || s.mode === "review" ? `${examName(q.e)} · ${CH_NAME[q.c].split(" – ")[0]}` : CH_NAME[q.c];
+  const label = s.mode === "drill" || s.mode === "review" ? `${examName(q.e)} · ${CH_NAME[q.c].split(" – ")[0]} · ${M.types[q.t] || ""}` : `${examName(s.exam)} · ${CH_NAME[q.c]}`;
   const posInCh = s.idx - b.start + 1;
   const lenCh = b.end - b.start;
+  const segs = s.ids.slice(b.start, b.end).map((id, i) => {
+    const a = s.answers[id];
+    let c = "";
+    if (b.start + i === s.idx) c = "now";
+    else if (a !== undefined) c = s.instant ? (a === QBY[id].a ? "ok" : "no") : "done";
+    return `<i class="${c}"></i>`;
+  }).join("");
+  const groupTitle = group ? (group.kind === "reading" ? "קטע הקריאה" : group.kind === "instructions" ? `הנתונים לשאלות ${group.range[0]}–${group.range[1]}` : group.kind === "table" ? "הטבלה" : "התרשים") : "";
   $app.innerHTML = `
-    <div class="qhead"><span>${esc(label)}</span><span>${s.timed !== false && s.end ? `<span class="timer" id="timer"></span>` : ""}</span></div>
-    <div class="progress"><i style="width:${(100 * posInCh) / lenCh}%"></i></div>
-    <div class="qhead"><span>שאלה ${posInCh} מתוך ${lenCh}</span>${!isVerbal(q) ? `<button class="small" id="formulas" style="padding:5px 10px">דף נוסחאות</button>` : ""}</div>
-    ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${group.kind === "reading" ? "קטע הקריאה" : group.kind === "instructions" ? "הנתונים לשאלות " + group.range[0] + "–" + group.range[1] : group.kind === "table" ? "הטבלה" : "התרשים"} (לחצו כדי ${prevSameGroup ? "לפתוח" : "לסגור"})</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
+    <div class="qtop">
+      <div class="pos">${posInCh}<small> / ${lenCh}</small></div>
+      ${s.end ? `<span class="timer" id="timer"></span>` : ""}
+      <button class="quit" id="quit">יציאה</button>
+    </div>
+    <div class="segs">${segs}</div>
+    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button id="formulas">נוסחאות</button>` : ""}</div>
+    ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle} · ${prevSameGroup ? "פתיחה" : "סגירה"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
     ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="שאלה ${q.n}" data-zoom></div>`).join("")}
-    <p class="hint">הקישו על תמונה כדי להגדיל</p>
+    <p class="hint">הקשה על השאלה מגדילה אותה</p>
     <div class="answers">${[1, 2, 3, 4].map((n) => {
-      let cls = "";
-      if (showFeedback) { if (n === q.a) cls = "good"; else if (n === ans) cls = "bad"; }
+      let cls = "", tag = "";
+      if (showFeedback) { if (n === q.a) { cls = "good"; tag = "נכון"; } else if (n === ans) { cls = "bad"; tag = "בחרת"; } }
       else if (n === ans) cls = "sel";
-      return `<button data-n="${n}" class="${cls}" ${showFeedback ? "disabled" : ""}>(${n})</button>`;
+      return `<button data-n="${n}" class="${cls}" ${showFeedback ? "disabled" : ""}>${n}${tag ? `<small>${tag}</small>` : ""}</button>`;
     }).join("")}</div>
-    ${showFeedback ? `<div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === q.a ? "נכון!" : `לא נכון. התשובה הנכונה היא (${q.a}).`}</div>` : ""}
+    ${showFeedback ? `<div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === q.a ? "<b>נכון.</b>" : `<b>לא נכון.</b> התשובה הרשמית היא <b>${q.a}</b>, והשאלה נכנסה לחזרה על טעויות.`}</div>` : ""}
     ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>` : ""}
-    <div class="tools">
+    <div class="tools ${s.instant ? "" : "three"}">
       <button id="prev" ${s.idx <= b.start ? "disabled" : ""}>הקודמת</button>
       ${s.instant
         ? `<button class="primary" id="next" ${ans === undefined ? "disabled" : ""}>${s.idx === s.ids.length - 1 ? "סיום" : "הבאה"}</button>`
-        : `<button id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום הפרק" : "הגשה"}</button><button class="primary" id="next" ${s.idx === b.end - 1 ? "disabled" : ""}>הבאה</button>`}
+        : `<button id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום פרק" : "הגשה"}</button><button class="primary" id="next" ${s.idx === b.end - 1 ? "disabled" : ""}>הבאה</button>`}
     </div>`;
+  $app.querySelector("#quit").onclick = () => {
+    const answered = Object.keys(s.answers).length;
+    if (!s.instant && answered && !confirm("לצאת? התשובות בפרק הזה לא יישמרו.")) return;
+    session = null; go("/");
+  };
 
   $app.querySelectorAll(".answers button").forEach((btn) => btn.onclick = async () => {
     const n = Number(btn.dataset.n);
@@ -416,7 +509,7 @@ function endChapter(timeUp) {
     s.chIdx++;
     s.idx = s.chapters[s.chIdx].start;
     s.end = Date.now() + CH_MINUTES * 60e3;
-    $app.innerHTML = `<div class="card center"><h1>${timeUp ? "הזמן לפרק נגמר" : "הפרק הסתיים"}</h1><p>הפרק הבא: ${CH_NAME[s.chapters[s.chIdx].c]}</p><p class="muted">${CH_MINUTES} דקות יתחילו כשתלחצו.</p><button class="primary" id="go">התחלת הפרק הבא</button></div>`;
+    $app.innerHTML = `<h1>${timeUp ? "הזמן <em>נגמר</em>" : "הפרק <em>הסתיים</em>"}</h1><p class="sub">פרק ${s.chIdx + 1} מתוך 4 הבא: ${CH_NAME[s.chapters[s.chIdx].c]}. השעון של ${CH_MINUTES} הדקות יתחיל כשתלחצו.</p><button class="primary" id="go">התחלת הפרק הבא</button>`;
     $app.querySelector("#go").onclick = () => { s.end = Date.now() + CH_MINUTES * 60e3; drawQuestion(); };
     return;
   }
@@ -427,15 +520,16 @@ async function finishInstant() {
   const s = session;
   const ids = s.ids;
   const correct = ids.filter((id) => s.answers[id] === QBY[id].a).length;
+  document.body.classList.remove("focus");
   $app.innerHTML = `
-    <div class="card center">
-      <div class="big">${correct} / ${ids.length}</div>
-      <div class="muted">תשובות נכונות</div>
+    <h1>${correct === ids.length ? "מושלם." : correct >= ids.length * 0.7 ? "יפה <em>מאוד.</em>" : "סבב <em>הושלם.</em>"}</h1>
+    <div class="score">
+      <div class="k">תשובות נכונות</div>
+      <div class="big">${correct}<span style="color:var(--muted);font-size:36px"> / ${ids.length}</span></div>
+      <div class="d">${ids.length - correct ? `${ids.length - correct} שאלות נכנסו לחזרה על טעויות` : "אף שאלה לא נכנסה לחזרה"}</div>
     </div>
-    <div class="row">
-      <button class="primary" id="again">עוד סבב</button>
-      <a class="btn" href="#/">לדף הבית</a>
-    </div>`;
+    <div class="segs" style="margin-bottom:18px">${ids.map((id) => `<i class="${s.answers[id] === QBY[id].a ? "ok" : "no"}"></i>`).join("")}</div>
+    <div class="btnrow"><button class="primary" id="again">עוד סבב</button><a class="btn ghost" href="#/">לדף הבית</a></div>`;
   $app.querySelector("#again").onclick = () => (s.mode === "review" ? go("/review") : startDrill());
   session = null;
 }
@@ -472,31 +566,8 @@ async function finishTimed() {
     await sb.from("results").insert({ profile_id: profile.id, kind: "chapter", exam: s.exam, chapter: s.chapters[0].c, correct, total });
   }
   s.review = true;
-  $app.innerHTML = `
-    <h1>${s.mode === "exam" ? "תוצאות המבחן" : "תוצאות הפרק"} · ${esc(examName(s.exam))}</h1>
-    ${est ? `
-      <div class="card center">
-        <div class="muted">אומדן ציון כללי (רב-תחומי)</div>
-        <div class="big">${est.multi[0]}–${est.multi[1]}</div>
-      </div>
-      <table class="cmp">
-        <tr><th>חשיבה מילולית</th><td>${est.V}</td></tr>
-        <tr><th>חשיבה כמותית</th><td>${est.Q}</td></tr>
-        <tr><th>אומדן בדגש מילולי</th><td>${est.verbalEmph[0]}–${est.verbalEmph[1]}</td></tr>
-        <tr><th>אומדן בדגש כמותי</th><td>${est.quantEmph[0]}–${est.quantEmph[1]}</td></tr>
-      </table>
-      <p class="muted small">לפי טבלאות המעבר שבחוברת. האומדן לא כולל את מטלת הכתיבה.</p>` : ""}
-    <h2>לפי פרק</h2>
-    <table class="cmp">${Object.entries(byCh).map(([c, v]) => `<tr><th>${CH_NAME[c]}</th><td>${v.c} / ${v.t}</td></tr>`).join("")}</table>
-    <h2>מעבר על התשובות</h2>
-    ${s.chapters.map((b) => `<p class="small muted">${CH_NAME[b.c]}</p><div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => {
-      const a = s.answers[id];
-      const cls = a === undefined ? "" : a === QBY[id].a ? "good" : "bad";
-      return `<button data-i="${b.start + i}" class="${cls}">${i + 1}</button>`;
-    }).join("")}</div>`).join("")}
-    <p class="muted small">ירוק = נכון, אדום = שגוי, לבן = בלי תשובה. שאלות שטעיתם בהן נוספו לחזרה על טעויות.</p>
-    <a class="btn primary" href="#/">לדף הבית</a>`;
-  $app.querySelectorAll(".grid-nav button").forEach((bt) => bt.onclick = () => reviewOne(Number(bt.dataset.i)));
+  s.est = est;
+  finishTimedView();
 }
 
 function reviewOne(i) {
@@ -505,12 +576,13 @@ function reviewOne(i) {
   const ans = s.answers[q.id];
   const group = q.g ? M.groups[q.g] : null;
   $app.innerHTML = `
-    <div class="qhead"><span>${CH_NAME[q.c]} · שאלה ${q.n}</span><button id="back" class="small" style="padding:5px 10px">חזרה לתוצאות</button></div>
+    <div class="qtop"><div class="pos">${q.n}<small> · ${CH_NAME[q.c].split(" – ")[1] ?? ""}</small></div><button class="quit" id="back">לתוצאות</button></div>
+    <div class="src"><span>${esc(CH_NAME[q.c])}</span></div>
     ${group ? `<details class="stim"><summary>הצגת ${group.kind === "reading" ? "קטע הקריאה" : "הנתונים"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}</details>` : ""}
     ${q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
-    <div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">(${n})</button>`).join("")}</div>
-    <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `לא ענית. התשובה הנכונה: (${q.a})` : ans === q.a ? "נכון!" : `ענית (${ans}). התשובה הנכונה: (${q.a})`}</div>
-    <div class="tools"><button id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
+    <div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}${n === q.a ? "<small>נכון</small>" : n === ans ? "<small>בחרת</small>" : ""}</button>`).join("")}</div>
+    <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `<b>לא ענית.</b> התשובה הרשמית היא <b>${q.a}</b>.` : ans === q.a ? "<b>נכון.</b>" : `<b>ענית ${ans}.</b> התשובה הרשמית היא <b>${q.a}</b>.`}</div>
+    <div class="tools"><button id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
   $app.querySelector("#back").onclick = () => finishTimedView();
   $app.querySelector("#p").onclick = () => reviewOne(i - 1);
   $app.querySelector("#n").onclick = () => reviewOne(i + 1);
@@ -518,25 +590,41 @@ function reviewOne(i) {
   window.scrollTo(0, 0);
 }
 
-// re-show results without saving again
+// results view (no DB writes; used right after saving and when coming back from a question)
 function finishTimedView() {
   const s = session;
-  const saved = { ...s };
-  // render results from memory (no DB writes)
+  const est = s.est;
+  document.body.classList.remove("focus");
   const qs = s.ids.map((id) => QBY[id]);
   const byCh = {};
   for (const q of qs) { byCh[q.c] ??= { c: 0, t: 0 }; byCh[q.c].t++; if (s.answers[q.id] === q.a) byCh[q.c].c++; }
   $app.innerHTML = `
-    <h1>תוצאות · ${esc(examName(s.exam))}</h1>
-    <table class="cmp">${Object.entries(byCh).map(([c, v]) => `<tr><th>${CH_NAME[c]}</th><td>${v.c} / ${v.t}</td></tr>`).join("")}</table>
-    ${s.chapters.map((b) => `<p class="small muted">${CH_NAME[b.c]}</p><div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => {
+    <h1>${s.mode === "exam" ? "תוצאות <em>המבחן</em>" : "תוצאות <em>הפרק</em>"}</h1>
+    <p class="sub">${esc(examName(s.exam))}</p>
+    ${est ? `
+      <div class="score">
+        <div class="k">אומדן ציון רב־תחומי</div>
+        <div class="big">${est.multi[0]}–${est.multi[1]}</div>
+        <div class="d">לפי טבלאות המעבר שבחוברת, בלי מטלת הכתיבה</div>
+      </div>
+      <div class="rows">
+        <div><span>חשיבה מילולית</span><b>${est.V}</b></div>
+        <div><span>חשיבה כמותית</span><b>${est.Q}</b></div>
+        <div><span>אומדן בדגש מילולי</span><b>${est.verbalEmph[0]}–${est.verbalEmph[1]}</b></div>
+        <div><span>אומדן בדגש כמותי</span><b>${est.quantEmph[0]}–${est.quantEmph[1]}</b></div>
+      </div>` : ""}
+    <div class="label">לפי פרק</div>
+    <div class="rows">${Object.entries(byCh).map(([c, v]) => `<div><span>${CH_NAME[c]}</span><b>${v.c} / ${v.t}</b></div>`).join("")}</div>
+    <div class="label">מעבר על התשובות<span>פליז = נכון · אדום = שגוי</span></div>
+    ${s.chapters.map((b) => `<p class="small muted" style="margin:14px 0 0">${CH_NAME[b.c]}</p><div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => {
       const a = s.answers[id];
       const cls = a === undefined ? "" : a === QBY[id].a ? "good" : "bad";
       return `<button data-i="${b.start + i}" class="${cls}">${i + 1}</button>`;
     }).join("")}</div>`).join("")}
+    <p class="muted small">שאלות שטעיתם בהן נוספו לחזרה על טעויות.</p>
     <a class="btn primary" href="#/">לדף הבית</a>`;
   $app.querySelectorAll(".grid-nav button").forEach((bt) => bt.onclick = () => reviewOne(Number(bt.dataset.i)));
-  session = saved;
+  window.scrollTo(0, 0);
 }
 
 // ----- writing -----
@@ -544,9 +632,9 @@ routes["/writing"] = async () => {
   const { data: mine } = await sb.from("essays").select("exam").eq("profile_id", profile.id);
   const done = new Set((mine || []).map((r) => r.exam));
   $app.innerHTML = `
-    <h1>מטלת כתיבה</h1>
-    <p class="muted">${WRITING_MINUTES} דקות, לפחות 25 שורות. בסוף תראו את החיבורים לדוגמה שהמרכז הארצי פרסם לאותה מטלה.</p>
-    <div class="list">${M.exams.filter((e) => M.writing[e.id]).map((e) => `<button class="item" data-e="${e.id}"><b>${e.name}</b><span class="muted">${done.has(e.id) ? "נכתב ✓" : "›"}</span></button>`).join("")}</div>`;
+    <h1>מטלת <em>כתיבה</em></h1>
+    <p class="sub">${WRITING_MINUTES} דקות, לפחות 25 שורות. בסוף מופיעים החיבורים לדוגמה שהמרכז הארצי פרסם לאותה מטלה.</p>
+    <div class="list">${M.exams.filter((e) => M.writing[e.id]).map((e) => `<button class="item" data-e="${e.id}">${e.name}<span class="tag ${done.has(e.id) ? "ok" : ""}">${done.has(e.id) ? "נכתב" : "30 דק׳ ‹"}</span></button>`).join("")}</div>`;
   $app.querySelectorAll("button.item").forEach((b) => b.onclick = () => go(`/write?e=${b.dataset.e}`));
 };
 
@@ -558,11 +646,12 @@ routes["/write"] = async (params) => {
   if (!localStorage.getItem(startKey)) localStorage.setItem(startKey, String(Date.now()));
   const end = Number(localStorage.getItem(startKey)) + WRITING_MINUTES * 60e3;
   $app.innerHTML = `
-    <div class="qhead"><span>מטלת כתיבה · ${esc(examName(e))}</span><span class="timer" id="timer"></span></div>
+    <div class="qtop"><div class="pos" style="font-size:26px">מטלת כתיבה</div><span class="timer" id="timer"></span><a class="quit" href="#/writing">יציאה</a></div>
+    <div class="src"><span>${esc(examName(e))} · הטיוטה נשמרת במכשיר</span></div>
     <div class="sheet"><img src="${img(w.prompt)}" data-zoom></div>
     <textarea id="essay" placeholder="כתבו כאן את החיבור…">${esc(localStorage.getItem(key) || "")}</textarea>
     <p class="muted small" id="wc"></p>
-    <div class="row"><button class="primary" id="done">סיום והצגת חיבורים לדוגמה</button><button id="reset">התחלה מחדש</button></div>`;
+    <div class="tools"><button id="reset">התחלה מחדש</button><button class="primary" id="done">סיום וחיבורים לדוגמה</button></div>`;
   const ta = $app.querySelector("#essay");
   const wc = () => { $app.querySelector("#wc").textContent = `${ta.value.trim().split(/\s+/).filter(Boolean).length} מילים`; };
   ta.oninput = () => { localStorage.setItem(key, ta.value); wc(); };
@@ -583,12 +672,13 @@ routes["/write"] = async (params) => {
     if (ta.value.trim()) await sb.from("essays").insert({ profile_id: profile.id, exam: e, body: ta.value });
     localStorage.removeItem(startKey);
     $app.innerHTML = `
-      <h1>חיבורים לדוגמה · ${esc(examName(e))}</h1>
-      <p class="muted">אלה החיבורים שפורסמו בחוברת, ברמות שונות. השוו אליהם את מה שכתבתם.</p>
+      <h1>חיבורים <em>לדוגמה</em></h1>
+      <p class="sub">${esc(examName(e))}. אלה החיבורים שפורסמו בחוברת, ברמות שונות. השוו אליהם את מה שכתבתם.</p>
       ${w.samples.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
-      <h2>החיבור שלך</h2>
-      <div class="card" style="white-space:pre-wrap">${esc(ta.value)}</div>
+      <div class="label">החיבור שלך</div>
+      <div class="panel" style="white-space:pre-wrap;line-height:1.75">${esc(ta.value) || "<span class='muted'>לא נכתב טקסט</span>"}</div>
       <a class="btn primary" href="#/writing">חזרה</a>`;
+    document.body.classList.remove("focus");
     $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
     localStorage.removeItem(key);
   };
@@ -596,27 +686,44 @@ routes["/write"] = async (params) => {
 
 // ----- compare -----
 routes["/compare"] = async () => {
-  $app.innerHTML = `<p class="muted center">טוען…</p>`;
+  $app.innerHTML = `<p class="loading">טוען…</p>`;
   const { data: people } = await sb.from("profiles").select("id,name").order("created_at");
   const stats = await Promise.all(people.map((p) => myStats(p.id)));
   const due = await Promise.all(people.map(async (p) => {
     const { count } = await sb.from("review").select("qid", { count: "exact", head: true }).eq("profile_id", p.id);
     return count ?? 0;
   }));
-  const cell = (fn) => people.map((p, i) => `<td>${fn(stats[i], i)}</td>`).join("");
+  // me first
+  const order = people.map((p, i) => i).sort((x, y) => (people[y].id === profile.id) - (people[x].id === profile.id));
+  const P = order.map((i) => ({ ...people[i], st: stats[i], due: due[i], me: people[i].id === profile.id }));
+  const acc = (c, t) => (t ? Math.round((100 * c) / t) : 0);
+  const duel = (title, color, fn) => `<div class="duel" style="--c:${color}">
+      <div class="t"><b>${title}</b></div>
+      ${P.map((p) => { const [c, t] = fn(p.st); const v = acc(c, t); return `<div class="line ${p.me ? "me" : ""}"><span>${esc(p.name)}</span><div class="bar"><i style="width:${v}%;${p.me ? "" : "background:var(--muted)"}"></i></div><b>${t ? v + "%" : "–"}</b></div>`; }).join("")}
+    </div>`;
+  const types = ["analogies", "understanding", "reading", "problems", "graph", "table"];
   $app.innerHTML = `
     <h1>השוואה</h1>
-    <div style="overflow-x:auto"><table class="cmp">
-      <tr><th></th>${people.map((p) => `<th>${esc(p.name)}</th>`).join("")}</tr>
-      <tr><td>שאלות שנענו</td>${cell((s) => s.total)}</tr>
-      <tr><td>השבוע</td>${cell((s) => s.week)}</tr>
-      <tr><td>הצלחה במילולית</td>${cell((s) => pct(s.vc, s.vt))}</tr>
-      <tr><td>הצלחה בכמותית</td>${cell((s) => pct(s.qc, s.qt))}</tr>
-      <tr><td>מבחנים מלאים</td>${cell((s) => s.exams)}</tr>
-      <tr><td>אומדן אחרון</td>${cell((s) => (s.lastExam ? `${s.lastExam.general_low}–${s.lastExam.general_high}` : "–"))}</tr>
-      <tr><td>האומדן הטוב ביותר</td>${cell((s) => (s.bestExam ? `${s.bestExam.general_low}–${s.bestExam.general_high}` : "–"))}</tr>
-      <tr><td>ברשימת הטעויות</td>${cell((s, i) => due[i])}</tr>
-    </table></div>`;
+    <p class="sub">אחוז תשובות נכונות, זה לצד זה.</p>
+    <div class="vs">${P.slice(0, 2).map((p) => `<div class="p ${p.me ? "me" : ""}">
+      <div class="n">${esc(p.name)}</div>
+      <div class="s">${p.st.lastExam ? p.st.lastExam.general_high : "–"}</div>
+      <div class="d">${p.st.lastExam ? `אומדן אחרון ${p.st.lastExam.general_low}–${p.st.lastExam.general_high}` : "עוד אין מבחן מלא"}</div>
+      <div class="d">${p.st.total} שאלות · ${p.st.week} השבוע</div>
+    </div>`).join("")}</div>
+    ${P.length > 2 ? `<p class="muted small">${P.slice(2).map((p) => esc(p.name)).join(", ")} מופיעים בפסים למטה.</p>` : ""}
+    <div class="label">כללי</div>
+    ${duel("מילולית", "var(--c-verbal)", (s) => [s.vc, s.vt])}
+    ${duel("כמותית", "var(--c-quant)", (s) => [s.qc, s.qt])}
+    <div class="label">לפי סוג שאלה</div>
+    ${types.map((t) => duel(M.types[t], TYPE_COLOR[t], (s) => [s.byType[t]?.c || 0, s.byType[t]?.t || 0])).join("")}
+    <div class="label">עוד</div>
+    <div class="rows">
+      <div><span>מבחנים מלאים</span><b>${P.map((p) => p.st.exams).join(" · ")}</b></div>
+      <div><span>האומדן הכי טוב</span><b>${P.map((p) => (p.st.bestExam ? p.st.bestExam.general_high : "–")).join(" · ")}</b></div>
+      <div><span>ברשימת הטעויות</span><b>${P.map((p) => p.due).join(" · ")}</b></div>
+    </div>
+    <p class="muted small">הסדר בשורות: ${P.map((p) => esc(p.name)).join(" · ")}</p>`;
 };
 
 // ---------- boot ----------
@@ -624,4 +731,5 @@ routes["/compare"] = async () => {
   await loadManifest();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   render();
+  refreshDueDot();
 })();
