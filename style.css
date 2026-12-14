@@ -315,3 +315,5 @@ body.focus .tabbar { display: none; }
 .flow .para { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 5px; row-gap: 3px; margin-bottom: 12px; }
 .flow .para:last-child { margin-bottom: 0; }
 .flow i { display: block; background-image: var(--img); background-size: var(--bs); background-repeat: no-repeat; filter: invert(1) hue-rotate(180deg) sepia(.15) brightness(.97) contrast(1.05); mix-blend-mode: screen; }
+.optcards .flow { margin: 0; flex: 1; min-width: 0; }
+.optcards .flow .para { column-gap: 5px; }

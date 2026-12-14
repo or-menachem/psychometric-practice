@@ -243,7 +243,8 @@ def split_options(page, rect, exam_id, ch, n, outdir):
         size = render_trim(page, r, os.path.join(outdir, fn))
         if not size:
             return None, "empty option"
-        out.append([fn, size[0], size[1]])
+        fl = flow_words(page, r, render_trim.last_offset) if ch.startswith("verbal") else None
+        out.append([fn, size[0], size[1]] + ([fl] if fl else []))
     stem_rect = pymupdf.Rect(rect.x0, rect.y0, rect.x1, tops[0] - 3)
     return (out, stem_rect), None
 

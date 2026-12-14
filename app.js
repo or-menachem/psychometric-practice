@@ -436,8 +436,7 @@ function drawQuestion() {
       if (checked) { if (n === q.a) cls = "good"; else if (n === ans) cls = "bad"; }
       else if (n === pick) cls = "sel";
       if (q.o) {
-        const [f, w] = q.o[n - 1];
-        return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}><span class="k">${n}</span><img src="${img(f)}" alt="תשובה ${n}" style="width:${Math.round(w * SCALE)}px"></button>`;
+        return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}><span class="k">${n}</span>${optHTML(q.o[n - 1], n)}</button>`;
       }
       return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}>${n}</button>`;
     }).join("")}</div>
@@ -496,7 +495,7 @@ function drawQuestion() {
   const fb = $app.querySelector("#formulas");
   if (fb) fb.onclick = () => openZoom([M.exams.find((e) => e.id === q.e).formulas]);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
-  $app.querySelectorAll(".flow").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
+  $app.querySelectorAll(".flow[data-src]").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
   if (s.end) startTimer();
 }
 
@@ -507,9 +506,15 @@ const FLOW = 0.62;
 const px = (v) => `${(v * FLOW).toFixed(1)}px`;
 function stemHTML(q) {
   return q.s.map(([f, w, h, paras]) => paras
-    ? `<div class="flow" data-src="${f}" style="--img:url(${img(f)});--bs:${px(w)} ${px(h)}">${paras.map((p) =>
-        `<div class="para">${p.map(([x, y, ww, hh]) => `<i style="width:${px(ww)};height:${px(hh)};background-position:-${px(x)} -${px(y)}"></i>`).join("")}</div>`).join("")}</div>`
+    ? flowHTML(f, w, h, paras, `data-src="${f}"`)
     : `<div class="stem"><img src="${img(f)}" alt="שאלה ${q.n}" style="width:${Math.round(w * SCALE)}px" data-zoom></div>`).join("");
+}
+function flowHTML(f, w, h, paras, extra = "") {
+  return `<div class="flow" ${extra} style="--img:url(${img(f)});--bs:${px(w)} ${px(h)}">${paras.map((p) =>
+    `<div class="para">${p.map(([x, y, ww, hh]) => `<i style="width:${px(ww)};height:${px(hh)};background-position:-${px(x)} -${px(y)}"></i>`).join("")}</div>`).join("")}</div>`;
+}
+function optHTML([f, w, h, paras], n) {
+  return paras ? flowHTML(f, w, h, paras) : `<img src="${img(f)}" alt="תשובה ${n}" style="width:${Math.round(w * SCALE)}px">`;
 }
 const PRAISE = ["מעולה!", "יפה!", "בדיוק!", "נכון!", "אלוף!", "חזק!"];
 
@@ -624,7 +629,7 @@ function reviewOne(i) {
     ${group ? `<details class="stim"><summary>הצגת ${group.kind === "reading" ? "קטע הקריאה" : "הנתונים"}</summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}</details>` : ""}
     ${q.o ? stemHTML(q) : q.img.map((f) => `<div class="sheet"><img src="${img(f)}" data-zoom></div>`).join("")}
     ${q.o
-      ? `<div class="optcards">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}"><span class="k">${n}</span><img src="${img(q.o[n - 1][0])}" style="width:${Math.round(q.o[n - 1][1] * SCALE)}px"></button>`).join("")}</div>`
+      ? `<div class="optcards">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}"><span class="k">${n}</span>${optHTML(q.o[n - 1], n)}</button>`).join("")}</div>`
       : `<div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}</button>`).join("")}</div>`}
     <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `<b>לא ענית.</b> התשובה הרשמית היא <b>${q.a}</b>.` : ans === q.a ? "<b>נכון.</b>" : `<b>ענית ${ans}.</b> התשובה הרשמית היא <b>${q.a}</b>.`}</div>
     <div class="tools"><button class="btn3 dim" id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="btn3 primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
@@ -632,7 +637,7 @@ function reviewOne(i) {
   $app.querySelector("#p").onclick = () => reviewOne(i - 1);
   $app.querySelector("#n").onclick = () => reviewOne(i + 1);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
-  $app.querySelectorAll(".flow").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
+  $app.querySelectorAll(".flow[data-src]").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
   window.scrollTo(0, 0);
 }
 
