@@ -73,12 +73,12 @@ function renderExplain(t) {
     const li = line.match(/^([-•]|\d+\.)\s+(.*)$/);
     if (li) {
       const tag = /\d/.test(li[1]) ? "ol" : "ul";
-      if (!list || list.tag !== tag) { list = { tag, items: [] }; out.push(list); }
+      if (!list || list.tag !== tag) { list = { tag, items: [], start: parseInt(li[1], 10) || 1 }; out.push(list); }
       list.items.push(li[2]); continue;
     }
     list = null; out.push(line);
   }
-  return `<h3>איך פותרים</h3>` + out.map((x) => typeof x === "object" ? `<${x.tag}>${x.items.map((l) => `<li>${fmtEx(l)}</li>`).join("")}</${x.tag}>` : `<p>${fmtEx(x)}</p>`).join("");
+  return `<h3>איך פותרים</h3>` + out.map((x) => typeof x === "object" ? `<${x.tag}${x.start > 1 ? ` start="${x.start}"` : ""}>${x.items.map((l) => `<li>${fmtEx(l)}</li>`).join("")}</${x.tag}>` : `<p>${fmtEx(x)}</p>`).join("");
 }
 // **bold** and `math` (kept left-to-right)
 const fmtEx = (l) => esc(l).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, '<bdi dir="ltr" class="m">$1</bdi>');
