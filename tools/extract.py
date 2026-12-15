@@ -228,10 +228,18 @@ def split_options(page, rect, exam_id, ch, n, outdir):
     if any(tops[i + 1] - tops[i] < 6 for i in range(3)):
         return None, "markers not stacked"
     mx = min(marks[k][0] for k in marks)
-    out = []
-    bounds = tops + [rect.y1]
+    # Cut between options only along a row with no ink at all. The old fixed cut (3pt above each marker)
+    # sliced figures that sit beside the options and the tops of tall fractions.
+    cuts = []
     for k in range(4):
-        r = pymupdf.Rect(X0, bounds[k] - 3, mx - 2, bounds[k + 1] - 3)
+        y = clean_row(page, rect, tops[k])
+        if y is None:
+            return None, "content crosses the line above option %d (figure?)" % (k + 1)
+        cuts.append(y)
+    out = []
+    bounds = cuts + [rect.y1]
+    for k in range(4):
+        r = pymupdf.Rect(X0, bounds[k], mx - 2, bounds[k + 1])
         tw = [w for w in page.get_text("words", clip=r) if not MARK_RE.match(w[4]) and w[1] >= r.y0 - 1]
         if not tw:
             return None, "option %d has no text" % (k + 1)
@@ -245,8 +253,42 @@ def split_options(page, rect, exam_id, ch, n, outdir):
             return None, "empty option"
         fl = flow_words(page, r, render_trim.last_offset) if ch.startswith("verbal") else None
         out.append([fn, size[0], size[1]] + ([fl] if fl else []))
-    stem_rect = pymupdf.Rect(rect.x0, rect.y0, rect.x1, tops[0] - 3)
+    stem_rect = pymupdf.Rect(rect.x0, rect.y0, rect.x1, cuts[0])
     return (out, stem_rect), None
+
+def top_of(page, y0, reach=40):
+    """Question marks sit on the first text line, but a tall formula or a figure label can rise above it.
+    Move the start up to the nearest ink-free band at or above y0 - 4 so nothing on top is sliced."""
+    ya = max(HEADER_Y, y0 - 4 - reach)
+    if y0 - 4 <= ya:
+        return y0
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(ZOOM, ZOOM), clip=pymupdf.Rect(X0, ya, X1, y0 - 4),
+                          alpha=False, colorspace=pymupdf.csGRAY)
+    W, H, sm = pix.width, pix.height, pix.samples
+    clean = lambda r: all(v >= 200 for v in sm[r * W:(r + 1) * W])
+    for r in range(H - 1, 0, -1):
+        if clean(r) and clean(r - 1):
+            return ya + r / ZOOM + 4
+    return y0
+
+def clean_row(page, rect, top, up=14, down=1):
+    """y (pdf units) of an ink-free row across the question width, as close as possible to 3pt above `top`.
+    Searches from `up` pt above the marker top to `down` pt below it. None if every row has ink."""
+    ya, yb = max(rect.y0, top - up), min(rect.y1, top + down)
+    if yb <= ya:
+        return None
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(ZOOM, ZOOM), clip=pymupdf.Rect(X0, ya, X1, yb),
+                          alpha=False, colorspace=pymupdf.csGRAY)
+    W, H, sm = pix.width, pix.height, pix.samples
+    clean = [all(v >= 200 for v in sm[r * W:(r + 1) * W]) for r in range(H)]
+    want = (top - 3 - ya) * ZOOM
+    best = None
+    for r in range(H):
+        # need a little white band, not a single row squeezed between two strokes
+        if clean[r] and (r == 0 or clean[r - 1]) and (r == H - 1 or clean[r + 1]):
+            if best is None or abs(r - want) < abs(best - want):
+                best = r
+    return None if best is None else ya + best / ZOOM
 
 def main(pdf, outdir):
     os.makedirs(outdir, exist_ok=True)
@@ -308,6 +350,7 @@ def main(pdf, outdir):
                 seen.add(m[4])
             clean.append(m)
         marks = clean
+        marks = [(m[0], min(m[1], top_of(doc[m[0]], m[1])), *m[2:]) if m[3] == "q" else m for m in marks]
 
         # gap filling: find missing question numbers using separator blocks
         expect = sorted(keys.get(ch, {}).keys()) or list(range(1, 24 if ch.startswith("verbal") else 21))
