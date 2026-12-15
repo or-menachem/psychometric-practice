@@ -52,6 +52,47 @@ async function loadManifest() {
   for (const q of M.questions) QBY[q.id] = q;
 }
 
+// step-by-step explanations, one file per exam, loaded on demand
+const EX = {};
+function loadExplain(examId) {
+  return (EX[examId] ??= fetch(`data/explain/${examId}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+}
+function explainHTML(q) {
+  const box = `<div class="explain" data-qid="${q.id}">`;
+  const p = EX[q.e];
+  if (!p || typeof p.then === "function") return `${box}<p class="muted">טוען הסבר…</p></div>`;
+  return box + renderExplain(p[q.id]) + "</div>";
+}
+function renderExplain(t) {
+  if (!t) return `<h3>הסבר</h3><p class="muted">ההסבר לשאלה הזו עוד לא מוכן.</p>`;
+  const out = [];
+  let list = null;
+  for (const raw of t.split("\n")) {
+    const line = raw.trim();
+    if (!line) { list = null; continue; }
+    const li = line.match(/^([-•]|\d+\.)\s+(.*)$/);
+    if (li) {
+      const tag = /\d/.test(li[1]) ? "ol" : "ul";
+      if (!list || list.tag !== tag) { list = { tag, items: [], start: parseInt(li[1], 10) || 1 }; out.push(list); }
+      list.items.push(li[2]); continue;
+    }
+    list = null; out.push(line);
+  }
+  return `<h3>איך פותרים</h3>` + out.map((x) => typeof x === "object" ? `<${x.tag}${x.start > 1 ? ` start="${x.start}"` : ""}>${x.items.map((l) => `<li>${fmtEx(l)}</li>`).join("")}</${x.tag}>` : `<p>${fmtEx(x)}</p>`).join("");
+}
+// **bold** and `math` (kept left-to-right)
+const fmtEx = (l) => esc(l).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, '<bdi dir="ltr" class="m">$1</bdi>');
+function fillExplain(q) {
+  const p = EX[q.e];
+  const ready = p && typeof p.then !== "function";
+  if (ready) return;
+  loadExplain(q.e).then((data) => {
+    EX[q.e] = data;
+    const el = $app.querySelector(`.explain[data-qid="${q.id}"]`);
+    if (el) el.innerHTML = renderExplain(data[q.id]);
+  });
+}
+
 async function dueCount() {
   const { count } = await sb.from("review").select("qid", { count: "exact", head: true }).eq("profile_id", profile.id).lte("due", today());
   return count ?? 0;
@@ -426,7 +467,8 @@ function drawQuestion() {
       <div class="pbar"><i style="width:${Math.max(4, (100 * doneCount) / lenCh)}%"></i></div>
       ${s.end ? `<span class="timer" id="timer"></span>` : s.streak >= 2 ? `<span class="combo">${s.streak} ברצף</span>` : `<span class="count">${posInCh}/${lenCh}</span>`}
     </div>
-    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}</div>
+    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}${!s.instant ? `<button class="mini flagbtn ${s.flags?.has(q.id) ? "on" : ""}" id="flag" aria-pressed="${!!s.flags?.has(q.id)}">${s.flags?.has(q.id) ? "⚑ מסומנת לחזרה" : "⚐ לחזור אחר כך"}</button>` : ""}</div>
+    ${s.instant && !checked && s.skipped?.has(q.id) ? `<p class="backnote">חזרת לשאלה שדילגת עליה</p>` : ""}
     ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle}<span>${prevSameGroup ? "פתיחה" : "סגירה"}</span></summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
     ${q.o
       ? stemHTML(q)
@@ -440,7 +482,8 @@ function drawQuestion() {
       }
       return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}>${n}</button>`;
     }).join("")}</div>
-    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>
+    ${checked ? explainHTML(q) : ""}
+    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""} ${s.flags?.has(id) ? "flag" : ""}">${i + 1}</button>`).join("")}</div>
       <div class="tools">
         <button class="btn3 dim" id="prev" ${s.idx <= b.start ? "disabled" : ""}>הקודמת</button>
         <button class="btn3 dim" id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום פרק" : "הגשה"}</button>
@@ -452,7 +495,7 @@ function drawQuestion() {
           <span>${right ? (s.streak >= 3 ? `${s.streak} נכונות ברצף` : "התשובה הנכונה") : `התשובה הנכונה היא ${q.a}. השאלה תחזור בחזרה על טעויות.`}</span>
         </div>
         <button class="btn3 ${right ? "good" : "bad"}" id="next">${s.idx === s.ids.length - 1 ? "סיום" : "המשך"}</button>`
-      : `<button class="btn3 primary" id="check" ${pick === undefined ? "disabled" : ""}>בדיקה</button>`}
+      : `<div class="checkrow">${s.idx < s.ids.length - 1 ? `<button class="btn3 dim" id="skip">דילוג</button>` : ""}<button class="btn3 primary" id="check" ${pick === undefined ? "disabled" : ""}>בדיקה</button></div>`}
     </div>` : ""}`;
 
   $app.querySelector("#quit").onclick = () => {
@@ -478,6 +521,21 @@ function drawQuestion() {
     drawQuestion();
     if (navigator.vibrate) navigator.vibrate(n === q.a ? 15 : [30, 40, 30]);
   };
+  // skip: move this question to the end of the round, so it comes back after the rest
+  const skip = $app.querySelector("#skip");
+  if (skip) skip.onclick = () => {
+    s.pending = undefined;
+    (s.skipped ??= new Set()).add(q.id);
+    s.ids.splice(s.idx, 1);
+    s.ids.push(q.id);
+    drawQuestion(); window.scrollTo(0, 0);
+  };
+  const flag = $app.querySelector("#flag");
+  if (flag) flag.onclick = () => {
+    s.flags ??= new Set();
+    if (s.flags.has(q.id)) s.flags.delete(q.id); else s.flags.add(q.id);
+    drawQuestion();
+  };
   const next = $app.querySelector("#next");
   if (next) next.onclick = () => {
     if (s.instant && s.idx === s.ids.length - 1) return finishInstant();
@@ -489,13 +547,16 @@ function drawQuestion() {
   const fin = $app.querySelector("#finish");
   if (fin) fin.onclick = () => {
     const unanswered = s.ids.slice(b.start, b.end).filter((id) => s.answers[id] === undefined).length;
-    if (unanswered && !confirm(`נשארו ${unanswered} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    const flagged = s.ids.slice(b.start, b.end).filter((id) => s.flags?.has(id)).length;
+    const parts = [unanswered && `${unanswered} שאלות בלי תשובה`, flagged && `${flagged} שאלות שסימנת לחזרה`].filter(Boolean);
+    if (parts.length && !confirm(`נשארו ${parts.join(" ו־")}. לסיים בכל זאת?`)) return;
     endChapter();
   };
   const fb = $app.querySelector("#formulas");
   if (fb) fb.onclick = () => openZoom([M.exams.find((e) => e.id === q.e).formulas]);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
   $app.querySelectorAll(".flow[data-src]").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
+  fillExplain(q); // also preloads before the answer is checked
   if (s.end) startTimer();
 }
 
@@ -632,10 +693,12 @@ function reviewOne(i) {
       ? `<div class="optcards">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}"><span class="k">${n}</span>${optHTML(q.o[n - 1], n)}</button>`).join("")}</div>`
       : `<div class="answers">${[1, 2, 3, 4].map((n) => `<button disabled class="${n === q.a ? "good" : n === ans ? "bad" : ""}">${n}</button>`).join("")}</div>`}
     <div class="feedback ${ans === q.a ? "good" : "bad"}">${ans === undefined ? `<b>לא ענית.</b> התשובה הרשמית היא <b>${q.a}</b>.` : ans === q.a ? "<b>נכון.</b>" : `<b>ענית ${ans}.</b> התשובה הרשמית היא <b>${q.a}</b>.`}</div>
+    ${explainHTML(q)}
     <div class="tools"><button class="btn3 dim" id="p" ${i === 0 ? "disabled" : ""}>הקודמת</button><button class="btn3 primary" id="n" ${i === s.ids.length - 1 ? "disabled" : ""}>הבאה</button></div>`;
   $app.querySelector("#back").onclick = () => finishTimedView();
   $app.querySelector("#p").onclick = () => reviewOne(i - 1);
   $app.querySelector("#n").onclick = () => reviewOne(i + 1);
+  fillExplain(q);
   $app.querySelectorAll("img[data-zoom]").forEach((im) => im.onclick = () => openZoom([im.getAttribute("src").replace("img/", "")]));
   $app.querySelectorAll(".flow[data-src]").forEach((el) => el.onclick = () => openZoom([el.dataset.src]));
   window.scrollTo(0, 0);

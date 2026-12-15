@@ -198,6 +198,16 @@ textarea { min-height: 50vh; line-height: 1.75; }
 .feedback.good b { color: var(--good); }
 .feedback.bad b { color: var(--bad); }
 
+/* step-by-step explanation, shown after an answer is checked */
+.explain { margin: 14px 0 8px; padding: 14px 16px 6px; background: var(--surface); border: 2px solid var(--edge); border-radius: 14px; font-size: 16px; line-height: 1.6; }
+.explain h3 { margin: 0 0 8px; font: 800 18px/1.2 var(--font); color: var(--brass); }
+.explain p { margin: 0 0 10px; }
+.explain ol, .explain ul { margin: 0 0 10px; padding-inline-start: 22px; }
+.explain li { margin-bottom: 6px; }
+.explain b { color: var(--brass); }
+.explain .m { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; white-space: nowrap; background: var(--surface-2); padding: 0 5px; border-radius: 4px; unicode-bidi: isolate; }
+.explain ~ .dock-space { height: 200px; }
+
 /* the answer dock at the bottom: "check", then a coloured verdict sheet */
 .dock-space { height: 120px; }
 .dock {
@@ -209,6 +219,14 @@ textarea { min-height: 50vh; line-height: 1.75; }
 .dock.is-bad { background: var(--bad-bg); border-top-color: transparent; animation: rise .22s ease-out; }
 .dock.is-end { display: grid; gap: 6px; }
 .dock.is-end > * { width: 100%; max-width: 524px; }
+.checkrow { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.checkrow #skip { padding-inline: 22px; }
+.checkrow > :only-child { grid-column: 1 / -1; }
+.backnote { margin: 0 0 10px; font-size: 14px; color: var(--brass); }
+.flagbtn { white-space: nowrap; flex-shrink: 0; }
+.flagbtn.on { color: var(--brass); outline: 2px solid var(--brass); outline-offset: -2px; }
+.grid-nav button.flag { position: relative; }
+.grid-nav button.flag::after { content: "⚑"; position: absolute; top: -7px; inset-inline-end: -4px; font-size: 13px; color: var(--brass); }
 .verdict { display: flex; flex-direction: column; margin-bottom: 12px; }
 .verdict b { font: 800 24px/1.2 var(--font); }
 .verdict span { font-size: 15px; }
