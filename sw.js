@@ -1,7 +1,8 @@
-const SHELL = "shell-v10";
-const IMG = "img-v1";
+const SHELL = "shell-v11";
+// bump IMG whenever existing image files are re-cut, or phones keep showing the old crops
+const IMG = "img-v2";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["./", "index.html", "style.css", "app.js", "data/manifest.json"]))); });
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL && k !== IMG).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || e.request.method !== "GET") return;
