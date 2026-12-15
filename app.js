@@ -426,7 +426,8 @@ function drawQuestion() {
       <div class="pbar"><i style="width:${Math.max(4, (100 * doneCount) / lenCh)}%"></i></div>
       ${s.end ? `<span class="timer" id="timer"></span>` : s.streak >= 2 ? `<span class="combo">${s.streak} ברצף</span>` : `<span class="count">${posInCh}/${lenCh}</span>`}
     </div>
-    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}</div>
+    <div class="src"><span>${esc(label)}</span>${!isVerbal(q) ? `<button class="mini" id="formulas">נוסחאות</button>` : ""}${!s.instant ? `<button class="mini flagbtn ${s.flags?.has(q.id) ? "on" : ""}" id="flag" aria-pressed="${!!s.flags?.has(q.id)}">${s.flags?.has(q.id) ? "⚑ מסומנת לחזרה" : "⚐ לחזור אחר כך"}</button>` : ""}</div>
+    ${s.instant && !checked && s.skipped?.has(q.id) ? `<p class="backnote">חזרת לשאלה שדילגת עליה</p>` : ""}
     ${group ? `<details class="stim" ${prevSameGroup ? "" : "open"}><summary>${groupTitle}<span>${prevSameGroup ? "פתיחה" : "סגירה"}</span></summary>${group.img.map((f) => `<div class="sheet"><img src="${img(f)}" alt="" data-zoom></div>`).join("")}</details>` : ""}
     ${q.o
       ? stemHTML(q)
@@ -440,7 +441,7 @@ function drawQuestion() {
       }
       return `<button data-n="${n}" class="${cls}" ${checked ? "disabled" : ""}>${n}</button>`;
     }).join("")}</div>
-    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""}">${i + 1}</button>`).join("")}</div>
+    ${!s.instant ? `<div class="grid-nav">${s.ids.slice(b.start, b.end).map((id, i) => `<button data-i="${b.start + i}" class="${s.answers[id] !== undefined ? "done" : ""} ${b.start + i === s.idx ? "cur" : ""} ${s.flags?.has(id) ? "flag" : ""}">${i + 1}</button>`).join("")}</div>
       <div class="tools">
         <button class="btn3 dim" id="prev" ${s.idx <= b.start ? "disabled" : ""}>הקודמת</button>
         <button class="btn3 dim" id="finish">${s.mode === "exam" && s.chIdx < s.chapters.length - 1 ? "סיום פרק" : "הגשה"}</button>
@@ -452,7 +453,7 @@ function drawQuestion() {
           <span>${right ? (s.streak >= 3 ? `${s.streak} נכונות ברצף` : "התשובה הנכונה") : `התשובה הנכונה היא ${q.a}. השאלה תחזור בחזרה על טעויות.`}</span>
         </div>
         <button class="btn3 ${right ? "good" : "bad"}" id="next">${s.idx === s.ids.length - 1 ? "סיום" : "המשך"}</button>`
-      : `<button class="btn3 primary" id="check" ${pick === undefined ? "disabled" : ""}>בדיקה</button>`}
+      : `<div class="checkrow">${s.idx < s.ids.length - 1 ? `<button class="btn3 dim" id="skip">דילוג</button>` : ""}<button class="btn3 primary" id="check" ${pick === undefined ? "disabled" : ""}>בדיקה</button></div>`}
     </div>` : ""}`;
 
   $app.querySelector("#quit").onclick = () => {
@@ -478,6 +479,21 @@ function drawQuestion() {
     drawQuestion();
     if (navigator.vibrate) navigator.vibrate(n === q.a ? 15 : [30, 40, 30]);
   };
+  // skip: move this question to the end of the round, so it comes back after the rest
+  const skip = $app.querySelector("#skip");
+  if (skip) skip.onclick = () => {
+    s.pending = undefined;
+    (s.skipped ??= new Set()).add(q.id);
+    s.ids.splice(s.idx, 1);
+    s.ids.push(q.id);
+    drawQuestion(); window.scrollTo(0, 0);
+  };
+  const flag = $app.querySelector("#flag");
+  if (flag) flag.onclick = () => {
+    s.flags ??= new Set();
+    if (s.flags.has(q.id)) s.flags.delete(q.id); else s.flags.add(q.id);
+    drawQuestion();
+  };
   const next = $app.querySelector("#next");
   if (next) next.onclick = () => {
     if (s.instant && s.idx === s.ids.length - 1) return finishInstant();
@@ -489,7 +505,9 @@ function drawQuestion() {
   const fin = $app.querySelector("#finish");
   if (fin) fin.onclick = () => {
     const unanswered = s.ids.slice(b.start, b.end).filter((id) => s.answers[id] === undefined).length;
-    if (unanswered && !confirm(`נשארו ${unanswered} שאלות בלי תשובה. לסיים בכל זאת?`)) return;
+    const flagged = s.ids.slice(b.start, b.end).filter((id) => s.flags?.has(id)).length;
+    const parts = [unanswered && `${unanswered} שאלות בלי תשובה`, flagged && `${flagged} שאלות שסימנת לחזרה`].filter(Boolean);
+    if (parts.length && !confirm(`נשארו ${parts.join(" ו־")}. לסיים בכל זאת?`)) return;
     endChapter();
   };
   const fb = $app.querySelector("#formulas");
