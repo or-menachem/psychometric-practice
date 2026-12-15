@@ -1,4 +1,4 @@
-const SHELL = "shell-v11";
+const SHELL = "shell-v12";
 // bump IMG whenever existing image files are re-cut, or phones keep showing the old crops
 const IMG = "img-v2";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["./", "index.html", "style.css", "app.js", "data/manifest.json"]))); });
